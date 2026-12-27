@@ -2488,6 +2488,55 @@ html[data-force-landscape] .acct-row-name { font-size: 13.5px; }
 html[data-force-landscape] .acct-row-stats { font-size: 10.5px; }
 html[data-force-landscape] .acct-btn { min-height: 38px; }
 html[data-force-landscape] .acct-input { min-height: 40px; }
+
+
+/* ============================================================
+   v12 — TIME STOP: 배틀 화면 정지 톤(.battle-arena.time-stopped) · 시간 정지 면역
+   - skip > 0 인 동안 정적 1회 전환: .arena-bg 회색조+감광(+미세 블러), 차가운 회보라 틴트/비네트 오버레이
+   - 애니메이션되는 무거운 filter 반복 없음 (정지 톤은 opacity/필터 정적 전환뿐)
+   ============================================================ */
+.arena-bg { transition: opacity .35s, filter .32s ease-out; }
+.arena-timehaze {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  opacity: 0; transition: opacity .26s ease-out;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(205, 226, 255, .10) 0%, rgba(128, 152, 236, .20) 50%, rgba(18, 14, 62, .52) 100%),
+    linear-gradient(180deg, rgba(176, 200, 255, .16) 0%, rgba(126, 118, 196, .15) 55%, rgba(28, 20, 78, .30) 100%);
+  box-shadow: inset 0 0 34px 9px rgba(10, 8, 46, .58), inset 0 0 0 2px rgba(190, 222, 255, .20);
+}
+.battle-arena.time-stopped .arena-timehaze { opacity: 1; }
+.battle-arena.time-stopped .arena-bg { filter: grayscale(.88) contrast(1.08) brightness(.84) saturate(.55) blur(1.3px); opacity: .92; }
+.battle-arena.time-stopped .arena-vignette { opacity: .7; }
+.arena-msg { white-space: normal; word-break: keep-all; line-height: 1.3; }
+
+
+/* ============================================================
+   v13 — 🔐 로컬 아이디/비밀번호 계정 UI (jjr_accounts)
+   ============================================================ */
+.acct-login-wrap { display: flex; flex-direction: column; }
+.acct-signup-wrap { display: flex; flex-direction: column; }
+.acct-check { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 9px; border-radius: 11px; border: 2px solid #3d2960; background: #150c24; font: 800 12.5px var(--font-head); color: #efe6ff; cursor: pointer; }
+.acct-check input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: #ffd23a; margin: 0; }
+.acct-check span { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
+.acct-check small { display: block; font: 700 10.5px var(--font-head); color: #b9a8d8; margin-top: 1px; overflow-wrap: anywhere; }
+.acct-msg.ok { color: #7dffb0; }
+.acct-empty { font: 700 12px var(--font-head); color: #b9a8d8; border: 1.5px dashed #4b2d78; border-radius: 11px; padding: 10px; text-align: center; line-height: 1.45; }
+.acct-empty b { color: #ffe88f; }
+.acct-current .acct-guest-btn { margin-left: auto; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .acct-login-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; }
+  .acct-signup-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; }
+  .acct-login-wrap .acct-divider { display: none; }
+  .acct-check { min-height: 38px; padding: 4px 8px; font-size: 11.5px; }
+  .acct-check input[type="checkbox"] { width: 19px; height: 19px; }
+  .acct-msg { margin-top: 2px; font-size: 11px; }
+}
+html[data-force-landscape] .acct-login-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; }
+html[data-force-landscape] .acct-signup-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; }
+html[data-force-landscape] .acct-login-wrap .acct-divider { display: none; }
+html[data-force-landscape] .acct-check { min-height: 38px; padding: 4px 8px; font-size: 11.5px; }
+html[data-force-landscape] .acct-check input[type="checkbox"] { width: 19px; height: 19px; }
+html[data-force-landscape] .acct-msg { margin-top: 2px; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -2513,7 +2562,6 @@ html[data-force-landscape] .acct-input { min-height: 40px; }
     <div class="logo-wrap">
       <div class="logo-sub">STAND BATTLE ROGUELIKE</div>
       <h1 class="logo logo-latin">⚔️ jojorogue</h1>
-      <div><span class="logo-2">스탠드 타워</span></div>
     </div>
     <div class="title-menu">
       <button class="menu-btn primary" id="btn-newrun"><span>새 런 시작</span><small id="newrun-sub">운명의 첫 DISC 뽑기!</small></button>
@@ -2592,6 +2640,7 @@ html[data-force-landscape] .acct-input { min-height: 40px; }
     <div class="arena-bg" id="arena-bg"></div>
     <div class="arena-vignette"></div>
     <div class="arena-speedlines"></div>
+    <div class="arena-timehaze" id="arena-timehaze" aria-hidden="true"></div>
     <div class="plate-box foe-plate" id="foe-plate">
       <div class="plate-row">
         <span class="plate-nm" id="foe-name">???</span>
@@ -4783,6 +4832,7 @@ function initTitleParticles() {
 function go(name) {
   S.screen = name;
   document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === 'screen-' + name));
+  syncTimeStopHaze();   // v12: 배틀 화면을 벗어나면 시간 정지 톤 제거
   if (name === 'title') renderTitle();
   else if (name === 'tutorial') renderTutorial();
   else if (name === 'starter') { if (hasTutorialPending()) { go('tutorial'); return; } renderStarter(); }
@@ -5822,6 +5872,7 @@ function renderUnitArt(force) {
   }
 }
 function updateBattleUI() {
+  syncTimeStopHaze();   // v12: 시간 정지 중이면 .battle-arena.time-stopped 토글 (풀리면 자동 제거)
   if (!S.run || !S.enemy) return;
   const m = activeMember(); const ast = STAND_BY_ID[m.id];
   const est = S.enemy.stand; const T = TYPES[ast.type]; const ET = TYPES[est.type];
@@ -7208,6 +7259,32 @@ async function handleZeroHp(ent) {
    ============================================================ */
 function applyStageSafe(target, stat, n) { applyStage(target, stat, n); }
 
+/* ============================================================
+   v12 — TIME STOP: 화면 정지 톤 + 시간 정지 면역(같은 타입)
+   ============================================================ */
+function hasTimeStopMove(stand) {
+  if (!stand || !stand.moves) return false;
+  return stand.moves.some(mv => hasFx(mv, 'stop'));
+}
+function isTimeStopImmune(ent) {
+  return !!(ent && ent.stand && hasTimeStopMove(ent.stand));
+}
+function timeStopHazeActive() {
+  if (!S.run || !S.enemy || S.battleOver || S.screen !== 'battle') return false;
+  if (S.enemy.hp > 0 && S.enemy.skip > 0) return true;
+  const party = S.run.party || [];
+  for (let i = 0; i < party.length; i++) {
+    const m = party[i];
+    if (m && m.hp > 0 && m.skip > 0) return true;
+  }
+  return false;
+}
+function syncTimeStopHaze() {
+  const arena = $('battle-arena');
+  if (!arena) return;
+  arena.classList.toggle('time-stopped', timeStopHazeActive());
+}
+
 async function performAttack(att, def, move, opts) {
   opts = opts || {};
   const speed = S.speed;
@@ -7303,14 +7380,24 @@ async function performAttack(att, def, move, opts) {
     if (f.k === 'freeze' && def.hp > 0 && roll(f.chance)) { def.skip = Math.max(def.skip, 1); floatPop(def.side, '❄ 빙결!', 'status'); floatMsg(`${def.stand.name}이(가) 얼어붙었다!`, 550); SFX.debuff(); }
     if (f.k === 'stun' && def.hp > 0 && roll(f.chance)) { def.skip = Math.max(def.skip, 1); floatPop(def.side, '💫 기절!', 'status'); floatMsg(`${def.stand.name}이(가) 기절했다!`, 550); SFX.debuff(); }
     if (f.k === 'stop') {
-      def.skip = Math.max(def.skip, 3);   // 시간 정지 = 3턴 동안 행동 불가
-      floatPop(def.side, '⏸ 시간 정지 ×3', 'status');
-      if (att.side === 'p') {
-        await showTimestop('時よ止まれ', 'TIME STOP!');
-        floatMsg('시간이 멈췄다! 적이 3턴 동안 움직일 수 없다!', 800);
+      if (isTimeStopImmune(def)) {
+        // v12: 시간 정지 기술(moves 중 fx k:'stop')을 가진 스탠드 = 같은 타입 → 완전 면역 (skip 0 유지)
+        popDamage(def.side, 'IMMUNE!', 'weak');
+        popZone('시간 정지 면역!', '#bfe3ff');
+        floatMsg(`${def.stand.name}은(는) 시간 정지 면역! 같은 타입이라 통하지 않는다!`, 950);
+        SFX.resist();
+        await wait(260 / speed);
       } else {
-        await showTimestop('時よ止まれ', 'TIME STOP!');
-        floatMsg('시간이 멈췄다! 3턴 동안 움직일 수 없다!', 800);
+        def.skip = Math.max(def.skip, 3);   // 시간 정지 = 3턴 동안 행동 불가
+        floatPop(def.side, '⏸ 시간 정지 ×3', 'status');
+        updateBattleUI();                   // v12: ⏸ 정지 칩 + 배틀 화면 정지 톤(.time-stopped) 즉시 표시
+        if (att.side === 'p') {
+          await showTimestop('時よ止まれ', 'TIME STOP!');
+          floatMsg('시간이 멈췄다! 적이 3턴 동안 움직일 수 없다!', 800);
+        } else {
+          await showTimestop('時よ止まれ', 'TIME STOP!');
+          floatMsg('시간이 멈췄다! 3턴 동안 움직일 수 없다!', 800);
+        }
       }
     }
     if (f.k === 'drain' && total > 0) { await healEnt(att, Math.round(total * f.pct / 100)); }
@@ -7882,6 +7969,7 @@ async function grantMilestoneHeal(wave) {
 }
 async function onEnemyDefeated() {
   S.battleOver = true;
+  syncTimeStopHaze();   // v12: 전투 종료 → 시간 정지 톤 제거
   const wave = S.wave;
   const boss = isBossWave(wave);
   if (wave > S.bestWave) { S.bestWave = wave; saveBest(); }
@@ -7905,6 +7993,7 @@ async function onEnemyDefeated() {
 }
 async function onRecruitSuccess() {
   S.battleOver = true;
+  syncTimeStopHaze();   // v12: 전투 종료 → 시간 정지 톤 제거
   const wave = S.wave;
   const boss = isBossWave(wave);
   if (wave > S.bestWave) { S.bestWave = wave; saveBest(); }
@@ -7960,6 +8049,7 @@ async function onAllyFainted() {
 function showDefeatModal() {
   const wave = S.wave;
   S.battleActive = false; S.battleOver = true; S.run = null; saveRun();
+  syncTimeStopHaze();   // v12: 패배 → 시간 정지 톤 제거
   SFX.defeat();
   const root = $('overlay-root');
   root.innerHTML = `<div class="overlay">
@@ -8050,20 +8140,20 @@ function openBattleMenu() {
    ============================================================ */
 const ACCT = {
   INDEX_KEY: 'jjr_profiles',
+  ACCOUNTS_KEY: 'jjr_accounts',
   ACTIVE_KEY: 'jjr_activeProfile',
   SNAP_PREFIX: 'jjr_prof_',
   DEFAULT_ID: 'default',
   DEFAULT_NAME: '기본 계정',
   CODE_PREFIX: 'JJR1:',
-  tab: 'profile',
+  tab: 'login',
   deleteConfirm: null,
-  importRaw: '',
-  pendingImport: null,
-  code: '',
-  addMsg: '',
+  loginMsg: '', loginKind: '',
+  suMsg: '', suKind: '',
+  busy: false,
 };
 function acctIsMetaKey(k) {
-  return k === ACCT.INDEX_KEY || k === ACCT.ACTIVE_KEY || String(k).indexOf(ACCT.SNAP_PREFIX) === 0;
+  return k === ACCT.INDEX_KEY || k === ACCT.ACCOUNTS_KEY || k === ACCT.ACTIVE_KEY || String(k).indexOf(ACCT.SNAP_PREFIX) === 0;
 }
 function acctSaveKeys() {
   const set = new Set(Object.values(KEY));
@@ -8081,14 +8171,14 @@ function acctLiveSnapshot() {
   return snap;
 }
 function acctLoadIndex() {
-  let arr = LS.getJSON(ACCT.INDEX_KEY, null);
+  let arr = LS.getJSON(ACCT.ACCOUNTS_KEY, null);
   if (!Array.isArray(arr)) arr = [];
   const out = [{ id: ACCT.DEFAULT_ID, name: ACCT.DEFAULT_NAME }];
   const seen = new Set([ACCT.DEFAULT_ID]);
-  arr.forEach(p => {
-    if (!p || typeof p.id !== 'string' || seen.has(p.id) || acctIsMetaKey(p.id)) return;
-    seen.add(p.id);
-    out.push({ id: p.id, name: String(p.name || '이름 없는 프로필').slice(0, 16) });
+  arr.forEach(a => {
+    if (!a || typeof a.id !== 'string' || seen.has(a.id) || acctIsMetaKey(a.id)) return;
+    seen.add(a.id);
+    out.push({ id: a.id, name: String(a.username || '이름 없는 계정').slice(0, 16) });
   });
   return out;
 }
@@ -8165,90 +8255,170 @@ function acctDeleteProfile(id) {
   toast(`🗑 '${target.name}' 프로필을 삭제했어요.`, 'good', 1800);
 }
 
-/* ---- 세이브 코드: JJR1:<base64url(UTF-8 JSON)>.<FNV-1a 32bit hex> ---- */
+/* ============================================================
+   v13 — 🔐 로컬 아이디 / 비밀번호 계정 (서버 없이 이 기기에만 저장)
+   - jjr_accounts: [{ id, username, salt, hash, algo, createdAt }] — 평문 비밀번호 저장 안 함
+   - 비밀번호: crypto.subtle SHA-256(salt + ":" + pw) → 미지원 시 salted FNV-1a 반복 폴백
+   - 계정별 세이브: jjr_prof_<id> 스냅샷 (v11 구조 그대로) · 활성 계정: jjr_activeProfile
+   - 기본 계정(게스트): 기존 jjr_* 진행 100% 보존 — 로그인 전에도 그대로 플레이 가능
+   ============================================================ */
 function acctFnv1a(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return ('00000000' + (h >>> 0).toString(16)).slice(-8);
 }
-function acctB64UrlEncode(s) {
-  const bytes = new TextEncoder().encode(s);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function acctHexFromBuf(buf) {
+  const u = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u.length; i++) s += u[i].toString(16).padStart(2, '0');
+  return s;
 }
-function acctB64UrlDecode(s) {
-  let b = s.replace(/-/g, '+').replace(/_/g, '/');
-  while (b.length % 4) b += '=';
-  const bin = atob(b);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder('utf-8').decode(bytes);
+function acctRandHex(n) {
+  n = n || 16;
+  try {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const u = new Uint8Array(n);
+      crypto.getRandomValues(u);
+      return acctHexFromBuf(u);
+    }
+  } catch (e) {}
+  let s = '';
+  for (let i = 0; i < n; i++) s += Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
+  return s + acctFnv1a(String(Date.now()) + ':' + Math.random());
 }
-function acctBuildCode() {
-  const data = acctLiveSnapshot();
-  const payload = acctB64UrlEncode(JSON.stringify({ v: 1, d: data }));
-  return ACCT.CODE_PREFIX + payload + '.' + acctFnv1a(payload);
+function acctFnvPassword(password, salt) {
+  const raw = String(salt) + ':' + String(password);
+  let h = acctFnv1a(raw);
+  for (let i = 0; i < 256; i++) h = acctFnv1a(raw + ':' + i + ':' + h);
+  return h + acctFnv1a('loop:' + h + ':' + raw);
 }
-function acctParseCode(raw) {
-  const code = String(raw || '').replace(/\s+/g, '');
-  if (!code) return { error: '세이브 코드를 붙여넣어 주세요.' };
-  if (code.indexOf(ACCT.CODE_PREFIX) !== 0) return { error: '세이브 코드 형식이 아니에요. "JJR1:"로 시작하는 코드를 붙여넣어 주세요.' };
-  const body = code.slice(ACCT.CODE_PREFIX.length);
-  const dot = body.lastIndexOf('.');
-  if (dot <= 0 || dot >= body.length - 1) return { error: '세이브 코드가 손상되었어요. 코드가 일부 잘렸는지 확인해 주세요.' };
-  const payload = body.slice(0, dot), sum = body.slice(dot + 1).toLowerCase();
-  if (acctFnv1a(payload) !== sum) return { error: '세이브 코드가 손상되었어요 (체크섬 불일치). 코드를 끝까지 정확히 복사했는지 확인해 주세요.' };
-  let obj;
-  try { obj = JSON.parse(acctB64UrlDecode(payload)); } catch (e) { return { error: '세이브 코드를 해독할 수 없어요. 코드가 일부 잘렸을 수 있어요.' }; }
-  if (!obj || typeof obj !== 'object' || !obj.d || typeof obj.d !== 'object' || Array.isArray(obj.d)) return { error: '세이브 코드 내용이 올바르지 않아요.' };
-  const data = {};
-  let n = 0;
-  Object.keys(obj.d).forEach(k => {
-    if (k.indexOf('jjr_') !== 0 || acctIsMetaKey(k)) return;
-    const v = obj.d[k];
-    if (typeof v !== 'string') return;
-    data[k] = v; n++;
-  });
-  if (!n) return { error: '이 코드에는 불러올 게임 데이터가 없어요.' };
-  return { data, summary: acctSummaryOfSnap(data), count: n };
+async function acctHashPassword(password, salt, algo) {
+  const raw = String(salt) + ':' + String(password);
+  if (algo !== 'fnv1a') {
+    try {
+      if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        return { hash: acctHexFromBuf(buf), algo: 'sha256' };
+      }
+    } catch (e) {}
+  }
+  if (algo === 'sha256') return null;   // SHA-256으로 저장된 계정인데 지금 환경에서 계산 불가
+  return { hash: acctFnvPassword(password, salt), algo: 'fnv1a' };
+}
+function acctAccounts() {
+  const arr = LS.getJSON(ACCT.ACCOUNTS_KEY, null);
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(a => a && typeof a.id === 'string' && typeof a.username === 'string' && typeof a.hash === 'string' && typeof a.salt === 'string');
+}
+function acctSaveAccounts(list) { LS.setJSON(ACCT.ACCOUNTS_KEY, list || []); }
+function acctNormUsername(s) { return String(s || '').trim(); }
+function acctUKey(s) { return acctNormUsername(s).toLowerCase(); }
+function acctFindAccount(username) {
+  const key = acctUKey(username);
+  if (!key) return null;
+  return acctAccounts().find(a => acctUKey(a.username) === key) || null;
+}
+async function acctRegisterCore(rawUser, rawPw, copyCurrent) {
+  const username = acctNormUsername(rawUser);
+  const pw = String(rawPw || '');
+  if (username.length < 2) return { ok: false, msg: '아이디는 2자 이상 입력해 주세요.' };
+  if (username.length > 16) return { ok: false, msg: '아이디는 16자까지 쓸 수 있어요.' };
+  if (/\s/.test(username) || /[<>"'`\\]/.test(username)) return { ok: false, msg: '아이디에는 공백이나 특수문자를 넣을 수 없어요.' };
+  if (pw.length < 4) return { ok: false, msg: '비밀번호는 4자 이상 입력해 주세요.' };
+  if (pw.length > 64) return { ok: false, msg: '비밀번호가 너무 길어요 (최대 64자).' };
+  if (acctFindAccount(username)) return { ok: false, msg: '같은 아이디가 이미 있어요. 다른 아이디를 쓰거나 로그인해 주세요.' };
+  const salt = acctRandHex(16);
+  const h = await acctHashPassword(pw, salt, null);
+  if (!h) return { ok: false, msg: '이 환경에서는 비밀번호를 해시할 수 없어요.' };
+  const list = acctAccounts();
+  let id = 'u_' + acctFnv1a('acct:' + acctUKey(username));
+  while (list.some(a => a.id === id)) id = 'u_' + acctFnv1a(id + ':' + Math.random());
+  list.push({ id, username, salt, hash: h.hash, algo: h.algo, createdAt: Date.now() });
+  acctSaveAccounts(list);
+  const curSnap = acctLiveSnapshot();
+  acctSetSnapshot(id, copyCurrent ? curSnap : {});
+  if (acctActiveId() !== id) acctSwitchTo(id, { silent: true });
+  return { ok: true, id, username, copied: !!copyCurrent, algo: h.algo };
+}
+async function acctLoginCore(rawUser, rawPw) {
+  const username = acctNormUsername(rawUser);
+  const pw = String(rawPw || '');
+  if (!username) return { ok: false, msg: '아이디를 입력해 주세요.' };
+  if (!pw) return { ok: false, msg: '비밀번호를 입력해 주세요.' };
+  const rec = acctFindAccount(username);
+  if (!rec) return { ok: false, msg: '저장된 계정을 찾을 수 없어요. 아이디를 확인하거나 [계정 만들기]에서 새로 만들어 주세요.' };
+  const h = await acctHashPassword(pw, rec.salt, rec.algo);
+  if (!h) return { ok: false, msg: '이 환경에서는 비밀번호 확인(SHA-256)을 할 수 없어요.' };
+  if (h.hash !== rec.hash) return { ok: false, msg: '비밀번호가 일치하지 않아요.' };
+  if (acctActiveId() === rec.id) return { ok: true, already: true, id: rec.id, username: rec.username };
+  acctSwitchTo(rec.id, { silent: true });
+  return { ok: true, id: rec.id, username: rec.username };
+}
+function acctDeleteAccount(id) {
+  if (!id || id === ACCT.DEFAULT_ID) return false;
+  const list = acctAccounts();
+  const rec = list.find(a => a.id === id);
+  if (!rec) return false;
+  if (acctActiveId() === id) acctSwitchTo(ACCT.DEFAULT_ID, { silent: true });
+  acctSaveAccounts(list.filter(a => a.id !== id));
+  acctDelSnapshot(id);
+  ACCT.deleteConfirm = null;
+  toast(`🗑 '${rec.username}' 계정을 이 기기에서 삭제했어요.`, 'good', 2000);
+  return true;
+}
+function acctGoGuest() {
+  if (acctActiveId() === ACCT.DEFAULT_ID) return false;
+  acctSwitchTo(ACCT.DEFAULT_ID, { silent: true });
+  return true;
 }
 
-/* ---- 모달 ---- */
+/* ---- 로그인 / 계정 만들기 모달 ---- */
 function acctOpen(tab) {
   const root = $('overlay-root');
   if (!root) return;
   if (!$('account-overlay')) {
-    root.innerHTML = `<div class="overlay" id="account-overlay"><div class="modal-box acct-box" role="dialog" aria-modal="true" aria-label="계정 및 세이브">
+    root.innerHTML = `<div class="overlay" id="account-overlay"><div class="modal-box acct-box" role="dialog" aria-modal="true" aria-label="로그인 및 계정">
       <div class="acct-head">
-        <h3>🔑 계정 / 세이브</h3>
+        <h3>🔐 로그인 / 계정</h3>
         <button type="button" class="acct-close" id="acct-close" aria-label="닫기">✕</button>
       </div>
       <div class="acct-tabs" role="tablist">
-        <button type="button" class="acct-tab" id="acct-tab-profile" data-acct-tab="profile" role="tab">👤 프로필 전환</button>
-        <button type="button" class="acct-tab" id="acct-tab-save" data-acct-tab="save" role="tab">💾 세이브 코드</button>
+        <button type="button" class="acct-tab" id="acct-tab-login" data-acct-tab="login" role="tab">🔐 로그인</button>
+        <button type="button" class="acct-tab" id="acct-tab-signup" data-acct-tab="signup" role="tab">🆕 계정 만들기</button>
       </div>
       <div class="acct-body">
-        <div class="acct-pane" id="acct-pane-profile"></div>
-        <div class="acct-pane hidden" id="acct-pane-save"></div>
+        <div id="acct-current-host"></div>
+        <div class="acct-pane" id="acct-pane-login"></div>
+        <div class="acct-pane hidden" id="acct-pane-signup"></div>
       </div>
     </div></div>`;
     const ov = $('account-overlay');
     ov.addEventListener('click', acctOnClick);
     ov.addEventListener('input', acctOnInput);
-    ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'acct-new-name') { e.preventDefault(); acctTryAdd(); } });
+    ov.addEventListener('keydown', acctOnKeydown);
   }
-  ACCT.tab = tab === 'save' ? 'save' : 'profile';
+  ACCT.tab = tab === 'signup' ? 'signup' : 'login';
   ACCT.deleteConfirm = null;
-  ACCT.importRaw = '';
-  ACCT.pendingImport = null;
-  ACCT.addMsg = '';
+  ACCT.loginMsg = ''; ACCT.loginKind = '';
+  ACCT.suMsg = ''; ACCT.suKind = '';
+  ACCT.busy = false;
   acctRender();
 }
 function acctClose() {
   SFX.tab();
   const root = $('overlay-root');
   if (root && $('account-overlay')) root.innerHTML = '';
+}
+function acctSetLoginMsg(text, kind) { ACCT.loginMsg = text || ''; ACCT.loginKind = kind || ''; acctRenderLoginMsg(); }
+function acctSetSuMsg(text, kind) { ACCT.suMsg = text || ''; ACCT.suKind = kind || ''; acctRenderSuMsg(); }
+function acctRenderLoginMsg() {
+  const el = $('acct-login-msg'); if (!el) return;
+  el.textContent = ACCT.loginMsg || '';
+  el.className = 'acct-msg' + (ACCT.loginKind === 'ok' ? ' ok' : '');
+}
+function acctRenderSuMsg() {
+  const el = $('acct-su-msg'); if (!el) return;
+  el.textContent = ACCT.suMsg || '';
+  el.className = 'acct-msg' + (ACCT.suKind === 'ok' ? ' ok' : '');
 }
 function acctRender() {
   const ov = $('account-overlay');
@@ -8258,188 +8428,196 @@ function acctRender() {
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  $('acct-pane-profile').classList.toggle('hidden', ACCT.tab !== 'profile');
-  $('acct-pane-save').classList.toggle('hidden', ACCT.tab !== 'save');
-  if (ACCT.tab === 'profile') acctRenderProfile(); else acctRenderSave();
+  $('acct-pane-login').classList.toggle('hidden', ACCT.tab !== 'login');
+  $('acct-pane-signup').classList.toggle('hidden', ACCT.tab !== 'signup');
+  acctRenderCurrent();
+  if (ACCT.tab === 'login') acctRenderLogin(); else acctRenderSignup();
 }
-function acctRenderProfile() {
-  const pane = $('acct-pane-profile');
-  if (!pane) return;
-  const list = acctLoadIndex();
+function acctRenderCurrent() {
+  const host = $('acct-current-host'); if (!host) return;
   const activeId = acctActiveId();
+  const isGuest = activeId === ACCT.DEFAULT_ID;
   const liveSm = acctSummaryOfSnap(acctLiveSnapshot());
-  const active = list.find(p => p.id === activeId) || list[0];
-  let rows = '';
-  list.forEach(p => {
-    const isActive = p.id === activeId;
-    const sm = isActive ? liveSm : acctSummaryOfSnap(acctGetSnapshot(p.id));
-    const confirming = ACCT.deleteConfirm === p.id;
-    rows += `<div class="acct-row${isActive ? ' active' : ''}" data-prof-row="${esc(p.id)}">
+  host.innerHTML = `<div class="acct-current">
+      <span class="acct-current-label">${isGuest ? '게스트' : '로그인 중'}</span>
+      <span class="acct-current-name">👤 ${esc(acctActiveName())}</span>
+      <div class="acct-current-stats">${acctSummaryHTML(liveSm)}</div>
+      ${isGuest ? '' : '<button type="button" class="acct-btn acct-guest-btn" id="acct-guest-btn">↩ 기본 계정(게스트)으로</button>'}
+    </div>`;
+}
+function acctRenderLogin() {
+  const pane = $('acct-pane-login'); if (!pane) return;
+  if (!pane.querySelector('#acct-login-id')) {
+    pane.innerHTML = `<div class="acct-login-wrap">
+      <div class="acct-sec">
+        <div class="acct-section-title">🔐 로그인 <small>아이디 · 비밀번호를 입력하면 그 계정의 세이브를 불러와요</small></div>
+        <input id="acct-login-id" class="acct-input" type="text" maxlength="16" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+        <input id="acct-login-pw" class="acct-input" type="password" maxlength="64" placeholder="비밀번호" autocomplete="current-password" enterkeyhint="go">
+        <div class="acct-msg" id="acct-login-msg"></div>
+        <button type="button" class="acct-btn primary acct-apply" id="acct-login-btn">🔓 로그인</button>
+      </div>
+      <div class="acct-divider"></div>
+      <div class="acct-sec">
+        <div class="acct-section-title">이 기기에 저장된 계정 <small>계정을 누르면 아이디가 입력돼요</small></div>
+        <div class="acct-list" id="acct-account-list"></div>
+      </div>
+    </div>
+    <div class="acct-note">📱 <b>이 기기/브라우저에 저장돼요.</b> 비밀번호는 해시(SHA-256)로만 저장되고 평문으로는 보관하지 않아요.</div>`;
+  }
+  acctRenderAccountList();
+  acctRenderLoginMsg();
+}
+function acctRenderAccountList() {
+  const box = $('acct-account-list'); if (!box) return;
+  const list = acctAccounts();
+  const activeId = acctActiveId();
+  if (!list.length) {
+    box.innerHTML = '<div class="acct-empty">아직 만든 계정이 없어요.<br><b>[🆕 계정 만들기]</b>에서 첫 계정을 만들어 보세요.<br>지금 진행은 <b>기본 계정(게스트)</b>에 그대로 저장돼 있어요.</div>';
+    return;
+  }
+  const liveSm = acctSummaryOfSnap(acctLiveSnapshot());
+  box.innerHTML = list.map(a => {
+    const on = a.id === activeId;
+    const sm = on ? liveSm : acctSummaryOfSnap(acctGetSnapshot(a.id));
+    const confirm = ACCT.deleteConfirm === a.id;
+    return `<div class="acct-row${on ? ' active' : ''}" data-account-row="${esc(a.id)}">
       <div class="acct-row-main">
-        <div class="acct-row-name">👤 ${esc(p.name)}${isActive ? ' <span class="acct-badge">사용 중</span>' : ''}</div>
+        <div class="acct-row-name">👤 ${esc(a.username)}${on ? ' <span class="acct-badge">로그인 중</span>' : ''}</div>
         <div class="acct-row-stats">${acctSummaryHTML(sm)}</div>
       </div>
       <div class="acct-row-btns">
-        ${isActive ? '' : `<button type="button" class="acct-btn" data-acct-switch="${esc(p.id)}">전환</button>`}
-        ${p.id === ACCT.DEFAULT_ID ? '' : `<button type="button" class="acct-btn danger" data-acct-del="${esc(p.id)}" aria-label="${esc(p.name)} 프로필 삭제">🗑</button>`}
+        ${on ? '' : `<button type="button" class="acct-btn" data-acct-pick="${esc(a.username)}">아이디 입력</button>`}
+        <button type="button" class="acct-btn danger" data-acct-del="${esc(a.id)}" aria-label="${esc(a.username)} 계정 삭제">🗑</button>
       </div>
-      ${confirming ? `<div class="acct-confirm">
-        <div class="acct-confirm-txt">'${esc(p.name)}' 프로필을 삭제할까요?<br>이 프로필의 진행은 복구할 수 없어요.</div>
+      ${confirm ? `<div class="acct-confirm">
+        <div class="acct-confirm-txt">'${esc(a.username)}' 계정을 이 기기에서 삭제할까요?<br>이 계정의 세이브도 함께 지워지고 복구할 수 없어요.</div>
         <div class="acct-confirm-btns">
-          <button type="button" class="acct-btn danger" data-acct-del-yes="${esc(p.id)}">삭제</button>
+          <button type="button" class="acct-btn danger" data-acct-del-yes="${esc(a.id)}">삭제</button>
           <button type="button" class="acct-btn" data-acct-del-no="1">취소</button>
         </div>
       </div>` : ''}
     </div>`;
-  });
-  pane.innerHTML = `
-    <div class="acct-current">
-      <span class="acct-current-label">현재 프로필</span>
-      <span class="acct-current-name">👤 ${esc(active.name)}</span>
-      <div class="acct-current-stats">${acctSummaryHTML(liveSm)}</div>
-    </div>
-    <div class="acct-section-title">로컬 프로필 <small>전환해도 각 프로필의 진행이 그대로 보존돼요</small></div>
-    <div class="acct-list">${rows}</div>
-    <div class="acct-add">
-      <input id="acct-new-name" class="acct-input" type="text" maxlength="16" placeholder="새 프로필 닉네임 (최대 16자)" autocomplete="off" enterkeyhint="done">
-      <button type="button" class="acct-btn primary" id="acct-add-btn">＋ 새 프로필</button>
-    </div>
-    <div class="acct-msg" id="acct-prof-msg">${esc(ACCT.addMsg || '')}</div>
-    <div class="acct-note">새 프로필은 <b>빈 세이브</b>로 시작해요. <b>기본 계정</b>은 삭제할 수 없고, 지우려면 타이틀의 ‘처음부터 리셋’을 사용하세요.</div>`;
+  }).join('');
 }
-function acctRenderSave() {
-  const pane = $('acct-pane-save');
-  if (!pane) return;
-  if (!pane.querySelector('#acct-export-code')) {
-    pane.innerHTML = `<div class="acct-save-wrap">
+function acctRenderSignup() {
+  const pane = $('acct-pane-signup'); if (!pane) return;
+  if (!pane.querySelector('#acct-su-id')) {
+    pane.innerHTML = `<div class="acct-signup-wrap">
       <div class="acct-sec">
-        <div class="acct-section-title">📤 내보내기 <small>현재 프로필의 모든 진행을 코드 하나로</small></div>
-        <div class="acct-sum-line" id="acct-export-sum"></div>
-        <textarea id="acct-export-code" class="acct-code" rows="3" readonly spellcheck="false" aria-label="세이브 코드"></textarea>
-        <div class="acct-btn-row">
-          <button type="button" class="acct-btn primary" id="acct-copy-btn">📋 코드 복사하기</button>
-          <span class="acct-mini-msg" id="acct-copy-msg"></span>
-        </div>
+        <div class="acct-section-title">🆕 계정 만들기 <small>이 기기 안에서만 쓰는 로컬 계정이에요</small></div>
+        <input id="acct-su-id" class="acct-input" type="text" maxlength="16" placeholder="아이디 (2~16자, 공백 없이)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+        <input id="acct-su-pw" class="acct-input" type="password" maxlength="64" placeholder="비밀번호 (4자 이상)" autocomplete="new-password" enterkeyhint="next">
+        <input id="acct-su-pw2" class="acct-input" type="password" maxlength="64" placeholder="비밀번호 확인" autocomplete="new-password" enterkeyhint="done">
       </div>
-      <div class="acct-divider"></div>
       <div class="acct-sec">
-        <div class="acct-section-title">📥 불러오기 <small>코드를 붙여넣고 미리보기 확인 후 적용</small></div>
-        <textarea id="acct-import-code" class="acct-code" rows="3" placeholder="여기에 세이브 코드(JJR1:...)를 붙여넣으세요" spellcheck="false" aria-label="불러올 세이브 코드"></textarea>
-        <div class="acct-status" id="acct-import-status"></div>
-        <button type="button" class="acct-btn primary acct-apply" id="acct-apply-btn" disabled>적용하기</button>
-        <div class="acct-note">적용하면 <b>현재 프로필</b>만 이 코드의 내용으로 바뀌어요.</div>
+        <div class="acct-section-title">저장 방식 <small>새 계정에 무엇을 담을까요?</small></div>
+        <label class="acct-check" for="acct-su-copy">
+          <input type="checkbox" id="acct-su-copy" checked>
+          <span>현재 진행을 새 계정에 저장 <small id="acct-su-cur-sum"></small></span>
+        </label>
+        <div class="acct-msg" id="acct-su-msg"></div>
+        <button type="button" class="acct-btn primary acct-apply" id="acct-su-btn">➕ 계정 만들기</button>
       </div>
-    </div>`;
+    </div>
+    <div class="acct-note">체크를 해제하면 새 계정은 <b>빈 세이브</b>로 시작해요. 기존 <b>기본 계정(게스트)</b>의 진행은 그대로 남아 있어요.<br>📱 <b>이 기기/브라우저에 저장돼요.</b></div>`;
   }
-  ACCT.code = acctBuildCode();
-  $('acct-export-code').value = ACCT.code;
-  $('acct-export-sum').innerHTML = acctSummaryHTML(acctSummaryOfSnap(acctLiveSnapshot()));
-  const cm = $('acct-copy-msg'); if (cm) { cm.textContent = ''; cm.className = 'acct-mini-msg'; }
-  const cb = $('acct-copy-btn'); if (cb) cb.textContent = '📋 코드 복사하기';
-  const ti = $('acct-import-code'); if (ti) ti.value = ACCT.importRaw || '';
-  ACCT.pendingImport = ACCT.importRaw ? acctParseCode(ACCT.importRaw) : null;
-  acctRenderImportStatus();
-}
-function acctRenderImportStatus() {
-  const box = $('acct-import-status'), btn = $('acct-apply-btn');
-  if (!box || !btn) return;
-  const raw = ACCT.importRaw || '';
-  if (!raw.trim()) {
-    box.className = 'acct-status';
-    box.textContent = '아직 붙여넣은 코드가 없어요.';
-    btn.disabled = true;
-    return;
-  }
-  const p = ACCT.pendingImport;
-  if (!p || p.error) {
-    box.className = 'acct-status error';
-    box.innerHTML = `⚠️ ${esc((p && p.error) || '세이브 코드를 확인할 수 없어요.')}`;
-    btn.disabled = true;
-    return;
-  }
-  const sm = p.summary;
-  box.className = 'acct-status ok';
-  box.innerHTML = `<div class="acct-prev-title">✅ 코드 확인 완료 · 미리보기</div>
-    <div class="acct-prev-main">${acctSummaryHTML(sm)}</div>
-    <div class="acct-prev-sub">${sm.hasRun ? '진행 중인 런 포함' : '진행 중인 런 없음'} · 저장 항목 ${p.count}개</div>`;
-  btn.disabled = false;
+  const sm = $('acct-su-cur-sum');
+  if (sm) sm.textContent = '— 현재: ' + acctSummaryPlain(acctSummaryOfSnap(acctLiveSnapshot()));
+  acctRenderSuMsg();
 }
 function acctOnInput(e) {
-  if (e.target && e.target.id === 'acct-import-code') {
-    ACCT.importRaw = e.target.value;
-    ACCT.pendingImport = acctParseCode(ACCT.importRaw);
-    acctRenderImportStatus();
-  }
+  const t = e.target; if (!t || !t.id) return;
+  if (t.id === 'acct-login-id' || t.id === 'acct-login-pw') { if (ACCT.loginMsg) acctSetLoginMsg('', ''); }
+  else if (t.id === 'acct-su-id' || t.id === 'acct-su-pw' || t.id === 'acct-su-pw2') { if (ACCT.suMsg) acctSetSuMsg('', ''); }
+}
+function acctOnKeydown(e) {
+  if (e.key !== 'Enter' || !e.target) return;
+  const id = e.target.id;
+  if (id === 'acct-login-id') { e.preventDefault(); const pw = $('acct-login-pw'); if (pw) pw.focus(); return; }
+  if (id === 'acct-login-pw') { e.preventDefault(); acctDoLogin(); return; }
+  if (id === 'acct-su-id' || id === 'acct-su-pw' || id === 'acct-su-pw2') { e.preventDefault(); acctDoSignup(); return; }
 }
 function acctOnClick(e) {
   const t = e.target;
   if (!t || !t.closest) return;
   if (t.id === 'account-overlay') { acctClose(); return; }
-  const tab = t.closest('[data-acct-tab]');
-  if (tab) { SFX.tab(); ACCT.tab = tab.dataset.acctTab; ACCT.deleteConfirm = null; acctRender(); return; }
   if (t.closest('#acct-close')) { acctClose(); return; }
-  const sw = t.closest('[data-acct-switch]');
-  if (sw) { SFX.select(); acctSwitchTo(sw.dataset.acctSwitch); acctRender(); return; }
+  const tab = t.closest('[data-acct-tab]');
+  if (tab) { SFX.tab(); ACCT.tab = tab.dataset.acctTab === 'signup' ? 'signup' : 'login'; ACCT.deleteConfirm = null; acctRender(); return; }
+  const pick = t.closest('[data-acct-pick]');
+  if (pick) {
+    SFX.tab(); ACCT.deleteConfirm = null;
+    const idEl = $('acct-login-id'), pwEl = $('acct-login-pw');
+    if (idEl) idEl.value = pick.dataset.acctPick;
+    acctRenderAccountList();
+    acctSetLoginMsg('아이디를 입력했어요. 비밀번호를 입력하고 [로그인]을 눌러 주세요.', 'ok');
+    if (pwEl) { try { pwEl.focus(); } catch (err) {} }
+    return;
+  }
   const del = t.closest('[data-acct-del]');
   if (del) {
-    SFX.tab(); ACCT.deleteConfirm = del.dataset.acctDel; acctRender();
-    const cf = document.querySelector('.acct-confirm'); if (cf && cf.scrollIntoView) { try { cf.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    SFX.tab(); ACCT.deleteConfirm = del.dataset.acctDel; acctRenderAccountList();
+    const cf = document.querySelector('.acct-confirm'); if (cf && cf.scrollIntoView) { try { cf.scrollIntoView({ block: 'nearest' }); } catch (err) {} }
     return;
   }
-  if (t.closest('[data-acct-del-no]')) { SFX.tab(); ACCT.deleteConfirm = null; acctRender(); return; }
+  if (t.closest('[data-acct-del-no]')) { SFX.tab(); ACCT.deleteConfirm = null; acctRenderAccountList(); return; }
   const yes = t.closest('[data-acct-del-yes]');
-  if (yes) { SFX.error(); acctDeleteProfile(yes.dataset.acctDelYes); acctRender(); return; }
-  if (t.closest('#acct-add-btn')) { acctTryAdd(); return; }
-  if (t.closest('#acct-copy-btn')) { acctCopyCode(); return; }
-  if (t.closest('#acct-apply-btn')) { acctDoImport(); return; }
+  if (yes) { SFX.error(); acctDeleteAccount(yes.dataset.acctDelYes); acctRender(); return; }
+  if (t.closest('#acct-guest-btn')) {
+    SFX.select();
+    if (acctGoGuest()) { acctSetLoginMsg('기본 계정(게스트)으로 돌아왔어요.', 'ok'); acctRender(); }
+    return;
+  }
+  if (t.closest('#acct-login-btn')) { acctDoLogin(); return; }
+  if (t.closest('#acct-su-btn')) { acctDoSignup(); return; }
 }
-function acctTryAdd() {
-  const inp = $('acct-new-name');
-  const res = acctAddProfile(inp ? inp.value : '');
+async function acctDoLogin() {
+  if (ACCT.busy) return;
+  const idEl = $('acct-login-id'), pwEl = $('acct-login-pw');
+  const username = idEl ? idEl.value : '', pw = pwEl ? pwEl.value : '';
+  if (!String(username).trim()) { SFX.error(); acctSetLoginMsg('⚠️ 아이디를 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
+  if (!pw) { SFX.error(); acctSetLoginMsg('⚠️ 비밀번호를 입력해 주세요.', ''); if (pwEl) pwEl.focus(); return; }
+  ACCT.busy = true;
+  const btn = $('acct-login-btn'); if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
+  let res;
+  try { res = await acctLoginCore(username, pw); } catch (err) { res = { ok: false, msg: '로그인 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+  ACCT.busy = false;
+  if (btn) { btn.disabled = false; btn.textContent = '🔓 로그인'; }
   if (!res.ok) {
     SFX.error();
-    ACCT.addMsg = '⚠️ ' + res.msg;
-    acctRender();
-    const i2 = $('acct-new-name'); if (i2) i2.focus();
+    acctSetLoginMsg('⚠️ ' + res.msg, '');
+    if (pwEl) { pwEl.value = ''; try { pwEl.focus(); } catch (err) {} }
     return;
   }
   SFX.select();
-  ACCT.addMsg = '';
-  ACCT.tab = 'profile';
+  if (res.already) acctSetLoginMsg(`이미 '${res.username}' 계정에 로그인되어 있어요.`, 'ok');
+  else acctSetLoginMsg(`✅ '${res.username}' 계정으로 로그인했어요! 이 계정의 세이브를 불러왔어요.`, 'ok');
+  if (pwEl) pwEl.value = '';
+  toast(res.already ? `👤 이미 '${res.username}' 계정에 로그인 중이에요.` : `🔓 '${res.username}' 계정으로 로그인!`, 'good', 2000);
   acctRender();
 }
-async function acctCopyCode() {
-  const code = ACCT.code || acctBuildCode();
-  let ok = false;
-  const ta = $('acct-export-code');
-  if (ta) {
-    try { ta.focus(); ta.select(); ta.setSelectionRange(0, code.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
-  }
-  if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
-    try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { ok = false; }
-  }
-  const msg = $('acct-copy-msg');
-  if (ok) {
-    SFX.select();
-    if (msg) { msg.textContent = '✅ 복사 완료!'; msg.className = 'acct-mini-msg ok'; }
-    const btn = $('acct-copy-btn'); if (btn) btn.textContent = '✅ 복사됨!';
-    toast('📋 세이브 코드를 복사했어요!', 'good', 1800);
-  } else {
-    SFX.error();
-    if (msg) { msg.textContent = '⚠️ 자동 복사 실패 — 코드를 길게 눌러 직접 복사해 주세요.'; msg.className = 'acct-mini-msg warn'; }
-  }
-}
-function acctDoImport() {
-  const p = ACCT.pendingImport;
-  if (!p || p.error) { SFX.error(); toast('세이브 코드를 먼저 확인해 주세요.', 'warn', 1800); return; }
-  acctSaveKeys().forEach(k => LS.del(k));
-  Object.keys(p.data).forEach(k => { if (k.indexOf('jjr_') === 0 && !acctIsMetaKey(k)) LS.set(k, String(p.data[k])); });
-  acctRefreshAfterLoad();
+async function acctDoSignup() {
+  if (ACCT.busy) return;
+  const idEl = $('acct-su-id'), pwEl = $('acct-su-pw'), pw2El = $('acct-su-pw2'), ck = $('acct-su-copy');
+  const username = idEl ? idEl.value : '', pw = pwEl ? pwEl.value : '', pw2 = pw2El ? pw2El.value : '';
+  if (!String(username).trim()) { SFX.error(); acctSetSuMsg('⚠️ 아이디를 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
+  if (pw.length < 4) { SFX.error(); acctSetSuMsg('⚠️ 비밀번호는 4자 이상 입력해 주세요.', ''); if (pwEl) pwEl.focus(); return; }
+  if (pw !== pw2) { SFX.error(); acctSetSuMsg('⚠️ 비밀번호와 비밀번호 확인이 서로 달라요.', ''); if (pw2El) pw2El.focus(); return; }
+  const copyCurrent = ck ? !!ck.checked : true;
+  ACCT.busy = true;
+  const btn = $('acct-su-btn'); if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+  let res;
+  try { res = await acctRegisterCore(username, pw, copyCurrent); } catch (err) { res = { ok: false, msg: '계정을 만드는 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+  ACCT.busy = false;
+  if (btn) { btn.disabled = false; btn.textContent = '➕ 계정 만들기'; }
+  if (!res.ok) { SFX.error(); acctSetSuMsg('⚠️ ' + res.msg, ''); return; }
   SFX.select();
-  toast(`📥 세이브 코드 불러오기 완료! ${acctSummaryPlain(p.summary)}`, 'good', 2400);
-  ACCT.importRaw = '';
-  ACCT.pendingImport = null;
+  if (pwEl) pwEl.value = ''; if (pw2El) pw2El.value = '';
+  acctSetSuMsg(`✅ '${res.username}' 계정을 만들었어요! ${res.copied ? '현재 진행을 그대로 저장했어요.' : '빈 세이브로 시작해요.'}`, 'ok');
+  ACCT.tab = 'login';
+  acctSetLoginMsg(`✅ '${res.username}' 계정을 만들고 로그인했어요!${res.copied ? ' (현재 진행 저장됨)' : ' (빈 세이브)'}`, 'ok');
   acctRender();
+  toast(`🎉 '${res.username}' 계정을 만들었어요!`, 'good', 2200);
 }
 
 /* ============================================================
@@ -8575,7 +8753,7 @@ function wireEvents() {
   $('btn-continue').addEventListener('click', () => { if (S.run) resumeRun(); });
   $('btn-gacha').addEventListener('click', () => { SFX.select(); go('gacha'); });
   $('btn-dex').addEventListener('click', () => { SFX.select(); go('dex'); });
-  $('btn-account').addEventListener('click', () => { SFX.unlock(); acctOpen('profile'); });
+  $('btn-account').addEventListener('click', () => { SFX.unlock(); acctOpen('login'); });
 
   // tutorial
   $('tutorial-back').addEventListener('click', () => { if (S.tutorialBusy) return; SFX.tab(); go('title'); });
@@ -8695,7 +8873,7 @@ window.JJR = {
     renderTitle(); renderTitleStatsOnly();
   },
   resetAll() { clearAllSave(); renderTitle(); },
-  account: { open: (t) => acctOpen(t), close: () => acctClose(), activeId: () => acctActiveId(), list: () => acctLoadIndex(), liveSnapshot: () => acctLiveSnapshot(), buildCode: () => acctBuildCode(), parseCode: (c) => acctParseCode(c), switchTo: (id) => acctSwitchTo(id), addProfile: (n) => acctAddProfile(n), summaryOfSnap: (s) => acctSummaryOfSnap(s) },
+  account: { open: (t) => acctOpen(t), close: () => acctClose(), activeId: () => acctActiveId(), accounts: () => acctAccounts(), list: () => acctLoadIndex(), liveSnapshot: () => acctLiveSnapshot(), switchTo: (id) => acctSwitchTo(id), summaryOfSnap: (s) => acctSummaryOfSnap(s), login: (u, p) => acctLoginCore(u, p), register: (u, p, copyCurrent) => acctRegisterCore(u, p, copyCurrent), guest: () => acctGoGuest(), deleteAccount: (id) => acctDeleteAccount(id) },
   doTutorialPull, hasTutorialPending, renderTutorial,
 };
 
