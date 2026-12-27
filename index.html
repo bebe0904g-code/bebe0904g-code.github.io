@@ -2537,6 +2537,29 @@ html[data-force-landscape] .acct-login-wrap .acct-divider { display: none; }
 html[data-force-landscape] .acct-check { min-height: 38px; padding: 4px 8px; font-size: 11.5px; }
 html[data-force-landscape] .acct-check input[type="checkbox"] { width: 19px; height: 19px; }
 html[data-force-landscape] .acct-msg { margin-top: 2px; font-size: 11px; }
+
+
+/* ============================================================
+   v14 — ☁️ Supabase 클라우드 로그인 · 자동 동기화 UI
+   ============================================================ */
+.acct-cloud-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; border-radius: 12px; border: 2px solid #38bdf8; background: linear-gradient(135deg, rgba(56,189,248,.18), rgba(129,140,248,.10)); padding: 5px 8px; margin: 0 0 6px; }
+.acct-cloud-ico { flex: 0 0 auto; font-size: 15px; line-height: 1; }
+.acct-cloud-info { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.acct-cloud-info b { font: 900 13px var(--font-head); color: #e0f2fe; overflow-wrap: anywhere; }
+.acct-cloud-info small { font: 700 10.5px var(--font-head); color: #9bd8f5; overflow-wrap: anywhere; }
+.acct-cloud-strip .acct-btn { min-height: 36px; padding: 0 9px; font-size: 12px; }
+.acct-cloud-strip .acct-sync-btn { border-color: #38bdf8; color: #d8f3ff; }
+.acct-badge.cloud { background: linear-gradient(135deg, #38bdf8, #818cf8); color: #08131f; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .acct-cloud-strip { padding: 3px 7px; gap: 3px 6px; margin-bottom: 4px; }
+  .acct-cloud-info b { font-size: 12px; }
+  .acct-cloud-info small { font-size: 9.5px; }
+  .acct-cloud-strip .acct-btn { min-height: 32px; padding: 0 7px; font-size: 11px; }
+}
+html[data-force-landscape] .acct-cloud-strip { padding: 3px 7px; gap: 3px 6px; margin-bottom: 4px; }
+html[data-force-landscape] .acct-cloud-info b { font-size: 12px; }
+html[data-force-landscape] .acct-cloud-info small { font-size: 9.5px; }
+html[data-force-landscape] .acct-cloud-strip .acct-btn { min-height: 32px; padding: 0 7px; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -4706,10 +4729,10 @@ function pad2(n) { return String(n).padStart(2, '0'); }
 /* ---------------- storage ---------------- */
 const LS = {
   get(k, def) { try { const v = localStorage.getItem(k); return v == null ? def : v; } catch (e) { return def; } },
-  set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} cloudNotifyWrite(k); },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} cloudNotifyWrite(k); },
   getJSON(k, def) { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
-  setJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  setJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} cloudNotifyWrite(k); },
 };
 const KEY = {
   best: 'jjr_bestWave', tickets: 'jjr_tickets', unlocked: 'jjr_unlocked', stars: 'jjr_stars',
@@ -4848,7 +4871,7 @@ function renderTitleStatsOnly() {
   const nrSub = $('newrun-sub');
   if (nrSub) nrSub.textContent = hasTutorialPending() ? '운명의 첫 DISC 뽑기!' : 'WAVE 1 → 50';
   $('btn-mute').textContent = SFX.muted ? '🔇' : '🔊';
-  const accSub = $('account-sub'); if (accSub) accSub.textContent = acctActiveName();
+  const accSub = $('account-sub'); if (accSub) accSub.textContent = acctActiveLabel();
   const cont = $('btn-continue');
   if (S.run) {
     const m = S.run.party[S.run.activeIdx] || S.run.party[0];
@@ -8153,7 +8176,7 @@ const ACCT = {
   busy: false,
 };
 function acctIsMetaKey(k) {
-  return k === ACCT.INDEX_KEY || k === ACCT.ACCOUNTS_KEY || k === ACCT.ACTIVE_KEY || String(k).indexOf(ACCT.SNAP_PREFIX) === 0;
+  return k === ACCT.INDEX_KEY || k === ACCT.ACCOUNTS_KEY || k === ACCT.ACTIVE_KEY || k === 'jjr_cloud_session' || k === 'jjr_cloud_dirty' || String(k).indexOf(ACCT.SNAP_PREFIX) === 0 || String(k).indexOf('jjr_cloud_') === 0;
 }
 function acctSaveKeys() {
   const set = new Set(Object.values(KEY));
@@ -8224,12 +8247,15 @@ function acctSwitchTo(id, opts) {
   if (!target) return false;
   const cur = acctActiveId();
   if (cur === id) return false;
+  cloudSuspendStart();                                 // v14: 프로필 전환 중에는 클라우드 자동 동기화를 잠시 멈춤
+  try {
   acctSetSnapshot(cur, acctLiveSnapshot());           // 1) 현재 프로필 스냅샷 저장 (기본 계정 포함)
   acctSaveKeys().forEach(k => LS.del(k));              // 2) 라이브 jjr_* 비우기
   const snap = acctGetSnapshot(id);                    // 3) 대상 스냅샷 로드 (새 프로필이면 빈 상태)
   if (snap) Object.keys(snap).forEach(k => { if (k.indexOf('jjr_') === 0 && !acctIsMetaKey(k)) LS.set(k, String(snap[k])); });
   LS.set(ACCT.ACTIVE_KEY, id);                         // 4) 활성 프로필 기억
   acctRefreshAfterLoad();                              // 5) 메모리 상태 재로드 + 타이틀 갱신
+  } finally { cloudSuspendEnd(); }
   if (!opts.silent) toast(`👤 '${target.name}' 프로필로 전환했어요!`, 'good', 1800);
   return true;
 }
@@ -8307,7 +8333,10 @@ async function acctHashPassword(password, salt, algo) {
 function acctAccounts() {
   const arr = LS.getJSON(ACCT.ACCOUNTS_KEY, null);
   if (!Array.isArray(arr)) return [];
-  return arr.filter(a => a && typeof a.id === 'string' && typeof a.username === 'string' && typeof a.hash === 'string' && typeof a.salt === 'string');
+  return arr.filter(a => a && typeof a.id === 'string' && typeof a.username === 'string' && (
+    (typeof a.hash === 'string' && typeof a.salt === 'string') ||
+    (a.cloud === true && typeof a.userId === 'string' && a.userId.length > 0)
+  ));
 }
 function acctSaveAccounts(list) { LS.setJSON(ACCT.ACCOUNTS_KEY, list || []); }
 function acctNormUsername(s) { return String(s || '').trim(); }
@@ -8315,7 +8344,7 @@ function acctUKey(s) { return acctNormUsername(s).toLowerCase(); }
 function acctFindAccount(username) {
   const key = acctUKey(username);
   if (!key) return null;
-  return acctAccounts().find(a => acctUKey(a.username) === key) || null;
+  return acctAccounts().find(a => !a.cloud && acctUKey(a.username) === key) || null;
 }
 async function acctRegisterCore(rawUser, rawPw, copyCurrent) {
   const username = acctNormUsername(rawUser);
@@ -8358,11 +8387,16 @@ function acctDeleteAccount(id) {
   const list = acctAccounts();
   const rec = list.find(a => a.id === id);
   if (!rec) return false;
-  if (acctActiveId() === id) acctSwitchTo(ACCT.DEFAULT_ID, { silent: true });
+  const isCloud = !!rec.cloud;
+  if (acctActiveId() === id) {
+    if (isCloud) { const cs = cloudGetSession(); if (cs && cs.user_id === rec.userId) cloudClearSession(); }
+    cloudSuspendStart();
+    try { acctSwitchTo(ACCT.DEFAULT_ID, { silent: true }); } finally { cloudSuspendEnd(); }
+  }
   acctSaveAccounts(list.filter(a => a.id !== id));
   acctDelSnapshot(id);
   ACCT.deleteConfirm = null;
-  toast(`🗑 '${rec.username}' 계정을 이 기기에서 삭제했어요.`, 'good', 2000);
+  toast(isCloud ? `🗑 '${rec.username}' 캐시를 이 기기에서 지웠어요. (☁️ 클라우드 세이브는 유지)` : `🗑 '${rec.username}' 계정을 이 기기에서 삭제했어요.`, 'good', 2000);
   return true;
 }
 function acctGoGuest() {
@@ -8437,20 +8471,43 @@ function acctRenderCurrent() {
   const host = $('acct-current-host'); if (!host) return;
   const activeId = acctActiveId();
   const isGuest = activeId === ACCT.DEFAULT_ID;
+  const s = cloudGetSession();
+  const activeRec = acctAccounts().find(a => a.id === activeId) || null;
+  const isCloudActive = !!(s && activeRec && activeRec.cloud && activeRec.userId === s.user_id);
   const liveSm = acctSummaryOfSnap(acctLiveSnapshot());
+  const label = isCloudActive ? '☁️ 클라우드 로그인 중' : (isGuest ? '게스트' : '📱 이 기기 로컬 계정');
+  const name = isCloudActive ? (s.username || acctActiveName()) : acctActiveName();
+  let cloudBox = '';
+  if (s) {
+    const st = cloudStatusText(s);
+    if (isCloudActive) {
+      cloudBox = `<div class="acct-cloud-strip" id="acct-cloud-status">
+        <span class="acct-cloud-ico">☁️</span>
+        <div class="acct-cloud-info"><b>${esc(s.username || '')} · 클라우드 로그인됨</b><small id="acct-cloud-st">${esc(st)}</small></div>
+        <button type="button" class="acct-btn acct-sync-btn" id="acct-sync-btn">☁️ 지금 동기화</button>
+        <button type="button" class="acct-btn danger" id="acct-logout-btn">🚪 로그아웃(게스트로)</button>
+      </div>`;
+    } else {
+      cloudBox = `<div class="acct-cloud-strip" id="acct-cloud-status">
+        <span class="acct-cloud-ico">☁️</span>
+        <div class="acct-cloud-info"><b>${esc(s.username || '')} · 클라우드 로그인됨</b><small id="acct-cloud-st">지금은 ${isGuest ? '게스트' : '로컬 계정'} 사용 중 — 자동 동기화 쉼</small></div>
+        <button type="button" class="acct-btn danger" id="acct-logout-btn">🚪 로그아웃</button>
+      </div>`;
+    }
+  }
   host.innerHTML = `<div class="acct-current">
-      <span class="acct-current-label">${isGuest ? '게스트' : '로그인 중'}</span>
-      <span class="acct-current-name">👤 ${esc(acctActiveName())}</span>
+      <span class="acct-current-label">${label}</span>
+      <span class="acct-current-name">${isCloudActive ? '☁️' : '👤'} ${esc(name)}</span>
       <div class="acct-current-stats">${acctSummaryHTML(liveSm)}</div>
-      ${isGuest ? '' : '<button type="button" class="acct-btn acct-guest-btn" id="acct-guest-btn">↩ 기본 계정(게스트)으로</button>'}
-    </div>`;
+      ${(isGuest || isCloudActive) ? '' : '<button type="button" class="acct-btn acct-guest-btn" id="acct-guest-btn">↩ 기본 계정(게스트)으로</button>'}
+    </div>${cloudBox}`;
 }
 function acctRenderLogin() {
   const pane = $('acct-pane-login'); if (!pane) return;
   if (!pane.querySelector('#acct-login-id')) {
     pane.innerHTML = `<div class="acct-login-wrap">
       <div class="acct-sec">
-        <div class="acct-section-title">🔐 로그인 <small>아이디 · 비밀번호를 입력하면 그 계정의 세이브를 불러와요</small></div>
+        <div class="acct-section-title">🔐 로그인 <small>아이디 · 비밀번호를 입력하면 ☁️ 클라우드(폰↔PC) 세이브를 불러와요</small></div>
         <input id="acct-login-id" class="acct-input" type="text" maxlength="16" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next">
         <input id="acct-login-pw" class="acct-input" type="password" maxlength="64" placeholder="비밀번호" autocomplete="current-password" enterkeyhint="go">
         <div class="acct-msg" id="acct-login-msg"></div>
@@ -8462,7 +8519,7 @@ function acctRenderLogin() {
         <div class="acct-list" id="acct-account-list"></div>
       </div>
     </div>
-    <div class="acct-note">📱 <b>이 기기/브라우저에 저장돼요.</b> 비밀번호는 해시(SHA-256)로만 저장되고 평문으로는 보관하지 않아요.</div>`;
+    <div class="acct-note">☁️ <b>웹사이트(GitHub Pages)에서는 클라우드 동기화</b> — 폰↔PC 어디서든 같은 아이디·비밀번호로 로그인하면 세이브가 따라와요.<br>📱 <b>미니앱·오프라인에서는 이 기기/브라우저에 저장돼요</b> — 클라우드에 연결되지 않으면 이 기기에 저장된 로컬 계정으로 동작해요.</div>`;
   }
   acctRenderAccountList();
   acctRenderLoginMsg();
@@ -8478,11 +8535,12 @@ function acctRenderAccountList() {
   const liveSm = acctSummaryOfSnap(acctLiveSnapshot());
   box.innerHTML = list.map(a => {
     const on = a.id === activeId;
+    const isCloud = !!a.cloud;
     const sm = on ? liveSm : acctSummaryOfSnap(acctGetSnapshot(a.id));
     const confirm = ACCT.deleteConfirm === a.id;
     return `<div class="acct-row${on ? ' active' : ''}" data-account-row="${esc(a.id)}">
       <div class="acct-row-main">
-        <div class="acct-row-name">👤 ${esc(a.username)}${on ? ' <span class="acct-badge">로그인 중</span>' : ''}</div>
+        <div class="acct-row-name">${isCloud ? '☁️' : '📱'} ${esc(a.username)}${on ? ' <span class="acct-badge">로그인 중</span>' : ''}${isCloud ? ' <span class="acct-badge cloud">클라우드</span>' : ''}</div>
         <div class="acct-row-stats">${acctSummaryHTML(sm)}</div>
       </div>
       <div class="acct-row-btns">
@@ -8490,9 +8548,9 @@ function acctRenderAccountList() {
         <button type="button" class="acct-btn danger" data-acct-del="${esc(a.id)}" aria-label="${esc(a.username)} 계정 삭제">🗑</button>
       </div>
       ${confirm ? `<div class="acct-confirm">
-        <div class="acct-confirm-txt">'${esc(a.username)}' 계정을 이 기기에서 삭제할까요?<br>이 계정의 세이브도 함께 지워지고 복구할 수 없어요.</div>
+        <div class="acct-confirm-txt">${isCloud ? `'${esc(a.username)}' 클라우드 계정의 <b>이 기기 캐시</b>를 지울까요?<br>☁️ 클라우드에 저장된 세이브는 그대로 남아 있어요.` : `'${esc(a.username)}' 계정을 이 기기에서 삭제할까요?<br>이 계정의 세이브도 함께 지워지고 복구할 수 없어요.`}</div>
         <div class="acct-confirm-btns">
-          <button type="button" class="acct-btn danger" data-acct-del-yes="${esc(a.id)}">삭제</button>
+          <button type="button" class="acct-btn danger" data-acct-del-yes="${esc(a.id)}">${isCloud ? '캐시 지우기' : '삭제'}</button>
           <button type="button" class="acct-btn" data-acct-del-no="1">취소</button>
         </div>
       </div>` : ''}
@@ -8504,9 +8562,9 @@ function acctRenderSignup() {
   if (!pane.querySelector('#acct-su-id')) {
     pane.innerHTML = `<div class="acct-signup-wrap">
       <div class="acct-sec">
-        <div class="acct-section-title">🆕 계정 만들기 <small>이 기기 안에서만 쓰는 로컬 계정이에요</small></div>
-        <input id="acct-su-id" class="acct-input" type="text" maxlength="16" placeholder="아이디 (2~16자, 공백 없이)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
-        <input id="acct-su-pw" class="acct-input" type="password" maxlength="64" placeholder="비밀번호 (4자 이상)" autocomplete="new-password" enterkeyhint="next">
+        <div class="acct-section-title">🆕 계정 만들기 <small>☁️ 폰↔PC 어디서든 같은 아이디·비밀번호로 로그인!</small></div>
+        <input id="acct-su-id" class="acct-input" type="text" maxlength="16" placeholder="아이디 (2~16자, 한글 가능)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+        <input id="acct-su-pw" class="acct-input" type="password" maxlength="64" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" enterkeyhint="next">
         <input id="acct-su-pw2" class="acct-input" type="password" maxlength="64" placeholder="비밀번호 확인" autocomplete="new-password" enterkeyhint="done">
       </div>
       <div class="acct-sec">
@@ -8516,10 +8574,10 @@ function acctRenderSignup() {
           <span>현재 진행을 새 계정에 저장 <small id="acct-su-cur-sum"></small></span>
         </label>
         <div class="acct-msg" id="acct-su-msg"></div>
-        <button type="button" class="acct-btn primary acct-apply" id="acct-su-btn">➕ 계정 만들기</button>
+        <button type="button" class="acct-btn primary acct-apply" id="acct-su-btn">☁️ 계정 만들기</button>
       </div>
     </div>
-    <div class="acct-note">체크를 해제하면 새 계정은 <b>빈 세이브</b>로 시작해요. 기존 <b>기본 계정(게스트)</b>의 진행은 그대로 남아 있어요.<br>📱 <b>이 기기/브라우저에 저장돼요.</b></div>`;
+    <div class="acct-note">체크를 해제하면 새 계정은 <b>빈 세이브</b>로 시작해요. 기존 <b>기본 계정(게스트)</b>의 진행은 그대로 남아 있어요.<br>☁️ <b>웹사이트(GitHub Pages)에서는 클라우드 동기화</b>, 📱 <b>미니앱/오프라인에서는 이 기기/브라우저에 저장돼요.</b></div>`;
   }
   const sm = $('acct-su-cur-sum');
   if (sm) sm.textContent = '— 현재: ' + acctSummaryPlain(acctSummaryOfSnap(acctLiveSnapshot()));
@@ -8563,6 +8621,8 @@ function acctOnClick(e) {
   if (t.closest('[data-acct-del-no]')) { SFX.tab(); ACCT.deleteConfirm = null; acctRenderAccountList(); return; }
   const yes = t.closest('[data-acct-del-yes]');
   if (yes) { SFX.error(); acctDeleteAccount(yes.dataset.acctDelYes); acctRender(); return; }
+  if (t.closest('#acct-sync-btn')) { acctDoSync(); return; }
+  if (t.closest('#acct-logout-btn')) { acctDoLogout(); return; }
   if (t.closest('#acct-guest-btn')) {
     SFX.select();
     if (acctGoGuest()) { acctSetLoginMsg('기본 계정(게스트)으로 돌아왔어요.', 'ok'); acctRender(); }
@@ -8575,12 +8635,24 @@ async function acctDoLogin() {
   if (ACCT.busy) return;
   const idEl = $('acct-login-id'), pwEl = $('acct-login-pw');
   const username = idEl ? idEl.value : '', pw = pwEl ? pwEl.value : '';
-  if (!String(username).trim()) { SFX.error(); acctSetLoginMsg('⚠️ 아이디를 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
+  if (!SupaCloud.normUser(username)) { SFX.error(); acctSetLoginMsg('⚠️ 아이디를 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
   if (!pw) { SFX.error(); acctSetLoginMsg('⚠️ 비밀번호를 입력해 주세요.', ''); if (pwEl) pwEl.focus(); return; }
   ACCT.busy = true;
   const btn = $('acct-login-btn'); if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
   let res;
-  try { res = await acctLoginCore(username, pw); } catch (err) { res = { ok: false, msg: '로그인 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+  try { res = await cloudLoginCore(username, pw); } catch (err) { res = { ok: false, msg: '로그인 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+  let netFail = !!res.net;
+  if (!res.ok && (res.net || res.code === 'invalid_credentials')) {
+    const localRec = acctFindAccount(username);
+    if (localRec) {
+      // v13 로컬(이 기기 저장) 계정 또는 오프라인 환경 → 로컬 로그인으로 승계
+      let lr; try { lr = await acctLoginCore(username, pw); } catch (err) { lr = { ok: false, msg: '로그인 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+      if (lr.ok) res = { ok: true, local: true, net: netFail, username: lr.username, already: lr.already, id: lr.id };
+      else res = { ok: false, msg: lr.msg || '로그인하지 못했어요.' };
+    } else if (netFail) {
+      res = { ok: false, msg: '📴 클라우드에 연결할 수 없어요. 웹사이트(GitHub Pages)에서는 클라우드 동기화, 미니앱에서는 오프라인 기기 저장으로 동작해요. [🆕 계정 만들기]에서 이 기기에만 저장되는 로컬 계정을 만들 수 있어요.' };
+    }
+  }
   ACCT.busy = false;
   if (btn) { btn.disabled = false; btn.textContent = '🔓 로그인'; }
   if (!res.ok) {
@@ -8590,34 +8662,517 @@ async function acctDoLogin() {
     return;
   }
   SFX.select();
-  if (res.already) acctSetLoginMsg(`이미 '${res.username}' 계정에 로그인되어 있어요.`, 'ok');
-  else acctSetLoginMsg(`✅ '${res.username}' 계정으로 로그인했어요! 이 계정의 세이브를 불러왔어요.`, 'ok');
+  if (res.local) {
+    acctSetLoginMsg(res.net
+      ? `📴 클라우드에 연결할 수 없어 이 기기에 저장된 로컬 계정 '${res.username}'으로 로그인했어요. (웹사이트는 클라우드 동기화 · 미니앱은 오프라인 기기 저장)`
+      : `🔓 이 기기에 저장된 로컬 계정 '${res.username}'으로 로그인했어요. (☁️ 클라우드 동기화는 웹사이트에서)`, 'ok');
+    toast(`🔓 '${res.username}' 로컬 계정 로그인!`, 'good', 2000);
+  } else if (res.already) {
+    acctSetLoginMsg(`✅ 이미 '${res.username}' 계정에 로그인되어 있어요. ☁️ 클라우드 세이브를 다시 확인했어요.`, 'ok');
+    toast(`☁️ '${res.username}' 클라우드 로그인 중이에요.`, 'good', 2000);
+  } else {
+    acctSetLoginMsg(`✅ '${res.username}' 계정으로 로그인했어요! ☁️ ${res.restored ? '클라우드 세이브를 불러왔어요.' : '새 세이브로 시작해요.'}`, 'ok');
+    toast(`☁️ '${res.username}' 클라우드 로그인!`, 'good', 2000);
+  }
   if (pwEl) pwEl.value = '';
-  toast(res.already ? `👤 이미 '${res.username}' 계정에 로그인 중이에요.` : `🔓 '${res.username}' 계정으로 로그인!`, 'good', 2000);
   acctRender();
 }
 async function acctDoSignup() {
   if (ACCT.busy) return;
   const idEl = $('acct-su-id'), pwEl = $('acct-su-pw'), pw2El = $('acct-su-pw2'), ck = $('acct-su-copy');
-  const username = idEl ? idEl.value : '', pw = pwEl ? pwEl.value : '', pw2 = pw2El ? pw2El.value : '';
-  if (!String(username).trim()) { SFX.error(); acctSetSuMsg('⚠️ 아이디를 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
-  if (pw.length < 4) { SFX.error(); acctSetSuMsg('⚠️ 비밀번호는 4자 이상 입력해 주세요.', ''); if (pwEl) pwEl.focus(); return; }
+  const username = SupaCloud.normUser(idEl ? idEl.value : ''), pw = pwEl ? pwEl.value : '', pw2 = pw2El ? pw2El.value : '';
+  if (!username) { SFX.error(); acctSetSuMsg('⚠️ 아이디를 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
+  if (username.length < 2) { SFX.error(); acctSetSuMsg('⚠️ 아이디는 2자 이상 입력해 주세요.', ''); if (idEl) idEl.focus(); return; }
+  if (username.length > 16) { SFX.error(); acctSetSuMsg('⚠️ 아이디는 16자까지 쓸 수 있어요.', ''); if (idEl) idEl.focus(); return; }
+  if (/[<>"'`\\]/.test(username)) { SFX.error(); acctSetSuMsg('⚠️ 아이디에 사용할 수 없는 문자가 있어요.', ''); if (idEl) idEl.focus(); return; }
+  if (pw.length < 6) { SFX.error(); acctSetSuMsg('⚠️ 비밀번호는 6자 이상 입력해 주세요.', ''); if (pwEl) pwEl.focus(); return; }
+  if (pw.length > 64) { SFX.error(); acctSetSuMsg('⚠️ 비밀번호가 너무 길어요 (최대 64자).', ''); if (pwEl) pwEl.focus(); return; }
   if (pw !== pw2) { SFX.error(); acctSetSuMsg('⚠️ 비밀번호와 비밀번호 확인이 서로 달라요.', ''); if (pw2El) pw2El.focus(); return; }
   const copyCurrent = ck ? !!ck.checked : true;
   ACCT.busy = true;
   const btn = $('acct-su-btn'); if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
   let res;
-  try { res = await acctRegisterCore(username, pw, copyCurrent); } catch (err) { res = { ok: false, msg: '계정을 만드는 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+  try { res = await cloudSignupCore(username, pw, copyCurrent); } catch (err) { res = { ok: false, net: true, msg: '' }; }
+  let localFallback = false;
+  if (!res.ok && res.net) {
+    // 📴 미니앱/오프라인: 클라우드에 닿지 않으면 이 기기에만 저장되는 로컬 계정으로 대신 생성
+    let lr; try { lr = await acctRegisterCore(username, pw, copyCurrent); } catch (err) { lr = { ok: false, msg: '계정을 만드는 중 문제가 생겼어요. 다시 시도해 주세요.' }; }
+    if (lr.ok) { res = lr; localFallback = true; }
+    else if (lr.msg && lr.msg.indexOf('같은 아이디') >= 0) res = { ok: false, msg: lr.msg + ' [🔐 로그인] 탭에서 로그인해 주세요.' };
+    else res = { ok: false, msg: lr.msg || '계정을 만드는 중 문제가 생겼어요. 다시 시도해 주세요.' };
+  }
   ACCT.busy = false;
-  if (btn) { btn.disabled = false; btn.textContent = '➕ 계정 만들기'; }
+  if (btn) { btn.disabled = false; btn.textContent = '☁️ 계정 만들기'; }
   if (!res.ok) { SFX.error(); acctSetSuMsg('⚠️ ' + res.msg, ''); return; }
   SFX.select();
   if (pwEl) pwEl.value = ''; if (pw2El) pw2El.value = '';
-  acctSetSuMsg(`✅ '${res.username}' 계정을 만들었어요! ${res.copied ? '현재 진행을 그대로 저장했어요.' : '빈 세이브로 시작해요.'}`, 'ok');
   ACCT.tab = 'login';
-  acctSetLoginMsg(`✅ '${res.username}' 계정을 만들고 로그인했어요!${res.copied ? ' (현재 진행 저장됨)' : ' (빈 세이브)'}`, 'ok');
+  if (localFallback) {
+    acctSetSuMsg(`📱 '${res.username}' 로컬 계정을 만들었어요! 이 기기에만 저장돼요.`, 'ok');
+    acctSetLoginMsg(`📱 '${res.username}' 로컬 계정을 만들고 로그인했어요. (📴 오프라인 — 웹사이트(GitHub Pages)에서는 클라우드 동기화, 미니앱에서는 오프라인 기기 저장으로 동작해요)`, 'ok');
+    toast(`🎉 '${res.username}' 로컬 계정을 만들었어요!`, 'good', 2200);
+  } else {
+    const saved = res.copied ? '현재 진행을 그대로 저장했어요.' : '빈 세이브로 시작해요.';
+    const upNote = res.uploaded ? ' ☁️ 클라우드에 저장됐어요.' : ' (⚠️ 클라우드 업로드는 자동으로 다시 시도할게요)';
+    acctSetSuMsg(`☁️ '${res.username}' 클라우드 계정을 만들었어요! ${saved}`, 'ok');
+    acctSetLoginMsg(`✅ '${res.username}' 클라우드 계정을 만들고 로그인했어요! ${saved}${upNote}${res.copied ? '' : ' (빈 세이브)'}`, 'ok');
+    toast(`🎉☁️ '${res.username}' 계정을 만들었어요!`, 'good', 2200);
+  }
   acctRender();
-  toast(`🎉 '${res.username}' 계정을 만들었어요!`, 'good', 2200);
+}
+
+/* ============================================================
+   v14 — ☁️ Supabase 클라우드 로그인 + 자동 세이브 동기화 (SupaCloud)
+   - 외부 CDN/@supabase/supabase-js 없이 순수 fetch REST 호출:
+       Auth  /auth/v1/signup · /auth/v1/token?grant_type=password|refresh_token
+       Table /rest/v1/jojorogue_saves  (Prefer: resolution=merge-duplicates)
+   - 아이디(한글 가능, 소문자+공백 제거 정규화) → u_<cyrb128 32hex>@jojorogue.local 가짜 이메일
+   - 세션: jjr_cloud_session { access_token, refresh_token, expires_at, user_id, username }
+   - 클라우드 계정의 로컬 프로필 id = cloud_<user_id> (캐시 스냅샷 jjr_prof_cloud_<uid>)
+   - 기본 계정(게스트)·v13 로컬 계정 100% 보존
+   - 저장(jjr_*)이 쓰이면 1.2초 debounce 후 자동 업로드 · 토큰 만료 시 자동 refresh
+   - 미니앱처럼 외부 네트워크가 막힌 곳: fetch 실패(net) → 로컬 계정 승계/안내
+   ============================================================ */
+const SupaCloud = {
+  URL: 'https://qpxmuryrafnsccvkzyjv.supabase.co',
+  KEY: 'sb_publishable_EhRyI3L76gg20bjZDYZJNQ_lo1E8Grl',
+  TABLE: 'jojorogue_saves',
+  SESSION_KEY: 'jjr_cloud_session',
+  DIRTY_KEY: 'jjr_cloud_dirty',
+  TIMEOUT_MS: 7000,
+  offline: false,
+
+  normUser(raw) { return String(raw == null ? '' : raw).replace(/\s+/g, '').toLowerCase(); },
+  cyrb128(str) {
+    let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+    for (let i = 0, k; i < str.length; i++) {
+      k = str.charCodeAt(i);
+      h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+      h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+      h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+      h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+    }
+    h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+    h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+    h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+    h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+    h1 ^= (h2 ^ h3 ^ h4); h2 ^= h1; h3 ^= h1; h4 ^= h1;
+    return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+  },
+  emailFor(username) {
+    const hex = this.cyrb128(this.normUser(username)).map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    return 'u_' + hex + '@jojorogue.local';
+  },
+  async http(method, path, opts) {
+    opts = opts || {};
+    const headers = { 'apikey': this.KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (opts.token || this.KEY) };
+    if (opts.prefer) headers['Prefer'] = opts.prefer;
+    let res = null, timer = null, ctrl = null;
+    try {
+      if (typeof AbortController !== 'undefined') {
+        ctrl = new AbortController();
+        timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, opts.timeout || this.TIMEOUT_MS);
+      }
+      res = await fetch(this.URL + path, {
+        method: method, headers: headers,
+        body: opts.body != null ? JSON.stringify(opts.body) : undefined,
+        signal: ctrl ? ctrl.signal : undefined,
+        keepalive: !!opts.keepalive,
+      });
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      this.offline = true;
+      return { ok: false, net: true, status: 0, data: null };
+    }
+    if (timer) clearTimeout(timer);
+    this.offline = false;
+    let data = null;
+    try { const text = await res.text(); data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    return { ok: res.ok, status: res.status, net: false, data: data };
+  },
+  code(r) { const d = (r && r.data) || {}; return String(d.error_code || d.code || d.error || ''); },
+  errMsg(r) {
+    if (!r) return '알 수 없는 오류가 생겼어요.';
+    if (r.net) return '네트워크에 연결할 수 없어요.';
+    const d = r.data || {};
+    const raw = String(d.msg || d.message || d.error_description || d.error || '').toLowerCase();
+    const code = String(d.error_code || d.code || '').toLowerCase();
+    if (raw.indexOf('invalid login credentials') >= 0) return '아이디 또는 비밀번호가 맞지 않아요.';
+    if (raw.indexOf('user already registered') >= 0 || raw.indexOf('already been registered') >= 0) return '이미 있는 아이디예요. 로그인해 보세요.';
+    if (raw.indexOf('email not confirmed') >= 0) return '이메일 인증이 켜져 있어 로그인이 막혔어요. (Confirm email OFF 필요)';
+    if (r.status === 429 || raw.indexOf('rate limit') >= 0 || code === 'over_request_rate_limit') return '요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.';
+    if (code === 'weak_password' || (raw.indexOf('weak') >= 0 && raw.indexOf('password') >= 0)) return '비밀번호가 짧아요. 6자 이상으로 해 주세요.';
+    if (code === 'signup_disabled' || raw.indexOf('signups not allowed') >= 0) return '지금은 새 계정 가입이 막혀 있어요.';
+    if (code === 'pgrst205' || raw.indexOf('pgrst205') >= 0 || raw.indexOf('schema cache') >= 0) return '세이브 테이블(jojorogue_saves)이 아직 없어요. Supabase SQL 실행이 필요해요.';
+    if (r.status === 401 || r.status === 403) return '권한이 없어요. 다시 로그인해 주세요.';
+    if (r.status === 422) return '입력 값을 확인해 주세요.';
+    return String(d.msg || d.message || d.error_description || d.error || ('서버 오류 (' + r.status + ')'));
+  },
+  sessionFromAuth(d, fallbackName) {
+    const u = (d && d.user) || {};
+    const meta = (u.user_metadata && typeof u.user_metadata.username === 'string') ? u.user_metadata.username : '';
+    const expIn = Number((d && d.expires_in) || 3600);
+    return {
+      access_token: d.access_token,
+      refresh_token: d.refresh_token,
+      expires_at: Date.now() + Math.max(60, expIn) * 1000,
+      user_id: u.id,
+      username: meta || fallbackName || '',
+      email: u.email || '',
+      created_at: Date.now(),
+      last_sync_at: 0,
+    };
+  },
+  async signup(username, password) {
+    const uname = this.normUser(username);
+    const r = await this.http('POST', '/auth/v1/signup', { body: { email: this.emailFor(uname), password: password, data: { username: uname } } });
+    if (r.net) return { ok: false, net: true, msg: this.errMsg(r) };
+    if (!r.ok) return { ok: false, net: false, status: r.status, msg: this.errMsg(r), code: this.code(r) };
+    const d = r.data || {};
+    if (!d.access_token) {
+      const u = d.user || {};
+      if (u && Array.isArray(u.identities) && u.identities.length === 0) return { ok: false, net: false, code: 'user_exists', msg: '이미 있는 아이디예요. 로그인해 보세요.' };
+      return { ok: false, net: false, status: r.status, code: 'email_not_confirmed', msg: '이메일 인증이 켜져 있어 바로 로그인되지 않아요. Supabase에서 Confirm email을 OFF로 해 주세요.' };
+    }
+    const s = this.sessionFromAuth(d, uname);
+    if (!s.user_id) return { ok: false, net: false, msg: '가입 응답에 사용자 정보가 없어요.' };
+    return { ok: true, session: s };
+  },
+  async login(username, password) {
+    const uname = this.normUser(username);
+    const r = await this.http('POST', '/auth/v1/token?grant_type=password', { body: { email: this.emailFor(uname), password: password } });
+    if (r.net) return { ok: false, net: true, msg: this.errMsg(r) };
+    if (!r.ok) {
+      const raw = String(((r.data || {}).error_description || (r.data || {}).msg || (r.data || {}).error || '')).toLowerCase();
+      const code = String((r.data || {}).error_code || (r.data || {}).code || '').toLowerCase();
+      if (code === 'invalid_credentials' || raw.indexOf('invalid login credentials') >= 0 || (r.status === 400 && raw.indexOf('invalid') >= 0)) {
+        return { ok: false, net: false, status: r.status, code: 'invalid_credentials', msg: '아이디 또는 비밀번호가 맞지 않아요.' };
+      }
+      return { ok: false, net: false, status: r.status, code: this.code(r), msg: this.errMsg(r) };
+    }
+    const s = this.sessionFromAuth(r.data || {}, uname);
+    if (!s.access_token || !s.user_id) return { ok: false, net: false, msg: '로그인 응답이 올바르지 않아요.' };
+    return { ok: true, session: s };
+  },
+  async refresh(session) {
+    const r = await this.http('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: session.refresh_token } });
+    if (r.net) return { ok: false, net: true, msg: this.errMsg(r) };
+    if (!r.ok) return { ok: false, net: false, status: r.status, code: this.code(r), msg: this.errMsg(r) };
+    const ns = this.sessionFromAuth(r.data || {}, session.username);
+    if (!ns.access_token) return { ok: false, net: false, msg: '토큰 갱신 응답이 올바르지 않아요.' };
+    ns.created_at = session.created_at || ns.created_at;
+    ns.last_sync_at = session.last_sync_at || 0;
+    return { ok: true, session: ns };
+  },
+  async fetchRow(session) {
+    const r = await this.http('GET', '/rest/v1/' + this.TABLE + '?user_id=eq.' + encodeURIComponent(session.user_id) + '&select=user_id,username,save_data,updated_at&limit=1', { token: session.access_token });
+    if (r.net) return { ok: false, net: true, msg: this.errMsg(r) };
+    if (!r.ok) return { ok: false, net: false, status: r.status, code: this.code(r), msg: this.errMsg(r) };
+    const row = (Array.isArray(r.data) && r.data.length) ? r.data[0] : null;
+    return { ok: true, row: row };
+  },
+  async upsertRow(session, saveData, opts) {
+    opts = opts || {};
+    const body = { user_id: session.user_id, username: session.username || '', save_data: saveData || {}, updated_at: new Date().toISOString() };
+    const r = await this.http('POST', '/rest/v1/' + this.TABLE + '?on_conflict=user_id', { token: session.access_token, prefer: 'resolution=merge-duplicates,return=minimal', body: body, keepalive: !!opts.keepalive });
+    if (r.net) return { ok: false, net: true, msg: this.errMsg(r) };
+    if (!r.ok) return { ok: false, net: false, status: r.status, code: this.code(r), msg: this.errMsg(r) };
+    return { ok: true, updated_at: body.updated_at };
+  },
+  async deleteRow(session) {
+    const r = await this.http('DELETE', '/rest/v1/' + this.TABLE + '?user_id=eq.' + encodeURIComponent(session.user_id), { token: session.access_token });
+    if (r.net) return { ok: false, net: true, msg: this.errMsg(r) };
+    if (!r.ok) return { ok: false, net: false, status: r.status, code: this.code(r), msg: this.errMsg(r) };
+    return { ok: true };
+  },
+};
+
+const CLOUD = {
+  syncTimer: null,
+  syncing: false,
+  syncAgain: false,
+  retryCount: 0,
+  suppress: 0,
+  pending: false,
+  lastErr: '',
+};
+
+function cloudSuspendStart() { CLOUD.suppress++; }
+function cloudSuspendEnd() { CLOUD.suppress = Math.max(0, CLOUD.suppress - 1); }
+function cloudGetSession() {
+  const s = LS.getJSON(SupaCloud.SESSION_KEY, null);
+  if (!s || typeof s !== 'object' || !s.access_token || !s.refresh_token || !s.user_id) return null;
+  return s;
+}
+function cloudSetSession(s) { LS.setJSON(SupaCloud.SESSION_KEY, s || null); }
+function cloudClearSession() {
+  if (CLOUD.syncTimer) { clearTimeout(CLOUD.syncTimer); CLOUD.syncTimer = null; }
+  CLOUD.pending = false; CLOUD.lastErr = ''; CLOUD.retryCount = 0; CLOUD.syncAgain = false;
+  LS.del(SupaCloud.SESSION_KEY);
+}
+function cloudProfileId(uid) { return 'cloud_' + String(uid); }
+function cloudMarkDirty(uid) { if (uid && LS.get(SupaCloud.DIRTY_KEY, '') !== uid) LS.set(SupaCloud.DIRTY_KEY, uid); }
+function cloudClearDirty(uid) { if (uid && LS.get(SupaCloud.DIRTY_KEY, '') === uid) LS.del(SupaCloud.DIRTY_KEY); }
+function cloudIsDirty(uid) { return !!uid && LS.get(SupaCloud.DIRTY_KEY, '') === uid; }
+function cloudCleanSnap(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object') return out;
+  Object.keys(obj).forEach(k => {
+    if (k.indexOf('jjr_') !== 0 || acctIsMetaKey(k)) return;
+    const v = obj[k];
+    if (typeof v === 'string') out[k] = v;
+    else if (v != null && typeof v !== 'object') out[k] = String(v);
+  });
+  return out;
+}
+function acctActiveLabel() {
+  const id = acctActiveId();
+  const rec = acctAccounts().find(a => a.id === id);
+  return (rec && rec.cloud) ? ('☁️ ' + acctActiveName()) : acctActiveName();
+}
+function cloudStatusText(s) {
+  if (CLOUD.syncing) return '동기화 중…';
+  if (CLOUD.lastErr) return '⚠️ ' + CLOUD.lastErr;
+  if (CLOUD.pending || (s && cloudIsDirty(s.user_id))) return '변경사항 동기화 대기 중…';
+  if (s && s.last_sync_at) return '마지막 동기화: ' + cloudAgo(s.last_sync_at);
+  return '클라우드에 연결돼 있어요';
+}
+function cloudAgo(ts) {
+  const d = Math.max(0, Date.now() - ts);
+  if (d < 10000) return '방금';
+  if (d < 60000) return Math.floor(d / 1000) + '초 전';
+  if (d < 3600000) return Math.floor(d / 60000) + '분 전';
+  try { return new Date(ts).toLocaleString(); } catch (e) { return '얼마 전'; }
+}
+
+/* ---- 저장 알림 훅: jjr_* 세이브 키가 바뀌면 1.2초 뒤 자동 동기화 ---- */
+function cloudNotifyWrite(k) {
+  if (!k || typeof k !== 'string') return;
+  if (k.indexOf('jjr_') !== 0) return;
+  if (acctIsMetaKey(k)) return;
+  if (CLOUD.suppress > 0) return;
+  const s = cloudGetSession();
+  if (!s) return;
+  if (acctActiveId() !== cloudProfileId(s.user_id)) return;
+  cloudMarkDirty(s.user_id);
+  CLOUD.pending = true;
+  cloudScheduleSync();
+}
+function cloudScheduleSync() {
+  if (CLOUD.syncTimer) clearTimeout(CLOUD.syncTimer);
+  CLOUD.syncTimer = setTimeout(() => { CLOUD.syncTimer = null; cloudSyncNow({ auto: true }); }, 1200);
+}
+async function cloudEnsureToken() {
+  const s = cloudGetSession();
+  if (!s) return { ok: false, code: 'no_session', msg: '☁️ 로그인되어 있지 않아요.' };
+  if (s.expires_at && s.expires_at - Date.now() > 90000) return { ok: true, session: s };
+  const rr = await SupaCloud.refresh(s);
+  if (rr.net) return { ok: false, net: true, code: 'net', msg: rr.msg };
+  if (!rr.ok) return { ok: false, code: (rr.status === 400 || rr.status === 401) ? 'session_expired' : 'refresh_failed', status: rr.status, msg: rr.msg };
+  cloudSetSession(rr.session);
+  return { ok: true, session: rr.session };
+}
+async function cloudUpload(session, snap, opts) {
+  const ur = await SupaCloud.upsertRow(session, snap, opts || {});
+  if (!ur.ok) return ur;
+  const ns = cloudGetSession() || session;
+  ns.last_sync_at = Date.parse(ur.updated_at) || Date.now();
+  cloudSetSession(ns);
+  cloudClearDirty(session.user_id);
+  CLOUD.lastErr = ''; CLOUD.pending = false; CLOUD.retryCount = 0;
+  return { ok: true, at: ns.last_sync_at };
+}
+async function cloudSyncNow(opts) {
+  opts = opts || {};
+  const s0 = cloudGetSession();
+  if (!s0) { if (opts.manual) toast('☁️ 먼저 클라우드 계정으로 로그인해 주세요.', 'warn', 1800); return { ok: false, code: 'no_session', msg: '로그인되어 있지 않아요.' }; }
+  if (acctActiveId() !== cloudProfileId(s0.user_id)) return { ok: false, code: 'not_active', msg: '지금은 다른 계정을 사용 중이라 동기화하지 않아요.' };
+  if (CLOUD.syncing) { CLOUD.syncAgain = true; return { ok: false, busy: true, msg: '동기화 중…' }; }
+  if (CLOUD.syncTimer) { clearTimeout(CLOUD.syncTimer); CLOUD.syncTimer = null; }
+  const snap = cloudCleanSnap(acctLiveSnapshot());
+  CLOUD.syncing = true;
+  let res;
+  try {
+    const tk = await cloudEnsureToken();
+    if (!tk.ok) res = { ok: false, net: !!tk.net, code: tk.code, msg: tk.msg };
+    else res = await cloudUpload(tk.session, snap, { keepalive: !!opts.keepalive });
+  } catch (e) { res = { ok: false, msg: '동기화 중 문제가 생겼어요.' }; }
+  CLOUD.syncing = false;
+  if (res.ok) {
+    if (opts.manual) toast('☁️ 클라우드에 저장했어요!', 'good', 1700);
+  } else {
+    CLOUD.lastErr = res.msg || '동기화하지 못했어요';
+    if (res.net && !opts.keepalive && CLOUD.retryCount < 3) {
+      CLOUD.retryCount++;
+      if (CLOUD.syncTimer) clearTimeout(CLOUD.syncTimer);
+      CLOUD.syncTimer = setTimeout(() => { CLOUD.syncTimer = null; cloudSyncNow({ auto: true }); }, 6000);
+    }
+    if (opts.manual) toast('⚠️ ' + CLOUD.lastErr, 'warn', 2200);
+  }
+  if ($('account-overlay')) acctRenderCurrent();
+  if (CLOUD.syncAgain) { CLOUD.syncAgain = false; cloudScheduleSync(); }
+  return res;
+}
+function cloudUpsertAccount(uid, username) {
+  const list = acctAccounts();
+  const id = cloudProfileId(uid);
+  let rec = list.find(a => a.id === id);
+  if (!rec) { rec = { id: id, username: username, cloud: true, userId: uid, createdAt: Date.now() }; list.push(rec); }
+  else { rec.username = username; rec.cloud = true; rec.userId = uid; }
+  acctSaveAccounts(list);
+  return id;
+}
+function cloudApplySnapshotInner(snap) {
+  acctSaveKeys().forEach(k => LS.del(k));
+  if (snap && typeof snap === 'object') Object.keys(snap).forEach(k => {
+    if (k.indexOf('jjr_') !== 0 || acctIsMetaKey(k)) return;
+    if (typeof snap[k] === 'string') LS.set(k, snap[k]);
+  });
+  acctRefreshAfterLoad();
+}
+function cloudSwitchToProfile(id, snap) {
+  cloudSuspendStart();
+  try {
+    if (acctActiveId() === id) cloudApplySnapshotInner(snap);
+    else acctSwitchTo(id, { silent: true });
+  } finally { cloudSuspendEnd(); }
+}
+
+/* ---- ☁️ 로그인 ---- */
+async function cloudLoginCore(rawUser, rawPw) {
+  const username = SupaCloud.normUser(rawUser);
+  const pw = String(rawPw || '');
+  if (!username) return { ok: false, msg: '아이디를 입력해 주세요.' };
+  if (!pw) return { ok: false, msg: '비밀번호를 입력해 주세요.' };
+  const auth = await SupaCloud.login(username, pw);
+  if (!auth.ok) return auth;
+  const s0 = auth.session;
+  const name = s0.username || username;
+  const f = await SupaCloud.fetchRow(s0);
+  if (f.net) return { ok: false, net: true, code: 'net', msg: '로그인은 됐는데 클라우드 세이브를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' };
+  if (!f.ok) return { ok: false, status: f.status, code: f.code, msg: f.msg };
+  const id = cloudProfileId(s0.user_id);
+  const localCache = cloudCleanSnap(acctGetSnapshot(id) || {});
+  const dirty = cloudIsDirty(s0.user_id);
+  let snap = {}; let fromCloud = false; let restored = false; let needUpload = false;
+  if (f.row && f.row.save_data && typeof f.row.save_data === 'object' && !Array.isArray(f.row.save_data)) {
+    snap = cloudCleanSnap(f.row.save_data);
+    fromCloud = true;
+    restored = Object.keys(snap).length > 0;
+    if (dirty && Object.keys(localCache).length) { snap = localCache; fromCloud = false; needUpload = true; }
+  } else {
+    snap = localCache;
+    restored = Object.keys(snap).length > 0;
+    needUpload = true;
+  }
+  if (f.row && f.row.updated_at) { const t = Date.parse(f.row.updated_at); if (!isNaN(t)) s0.last_sync_at = t; }
+  cloudSetSession(s0);
+  cloudUpsertAccount(s0.user_id, name);
+  acctSetSnapshot(id, snap);
+  const wasActive = acctActiveId() === id;
+  cloudSwitchToProfile(id, snap);
+  let uploaded = false;
+  if (needUpload) {
+    const up = await cloudUpload(s0, snap, {});
+    uploaded = !!up.ok;
+    if (!up.ok) { cloudMarkDirty(s0.user_id); CLOUD.pending = true; cloudScheduleSync(); }
+  }
+  return { ok: true, username: name, userId: s0.user_id, restored: restored, fromCloud: fromCloud, uploaded: uploaded, already: wasActive && !!f.row && !needUpload };
+}
+
+/* ---- 🆕 클라우드 회원가입 (현재 진행 저장 옵션) ---- */
+async function cloudSignupCore(rawUser, rawPw, copyCurrent) {
+  const username = SupaCloud.normUser(rawUser);
+  const pw = String(rawPw || '');
+  const auth = await SupaCloud.signup(username, pw);
+  if (!auth.ok) return auth;
+  const s = auth.session;
+  const name = s.username || username;
+  const baseSnap = copyCurrent ? cloudCleanSnap(acctLiveSnapshot()) : {};
+  const id = cloudProfileId(s.user_id);
+  cloudSetSession(s);
+  cloudUpsertAccount(s.user_id, name);
+  acctSetSnapshot(id, baseSnap);
+  cloudSwitchToProfile(id, baseSnap);
+  const up = await cloudUpload(s, baseSnap, {});
+  if (!up.ok) { cloudMarkDirty(s.user_id); CLOUD.pending = true; cloudScheduleSync(); }
+  return { ok: true, username: name, userId: s.user_id, copied: !!copyCurrent, uploaded: !!up.ok, uploadMsg: up.ok ? '' : (up.msg || '') };
+}
+
+/* ---- 🚪 로그아웃 (게스트로) ---- */
+async function cloudLogout() {
+  const s = cloudGetSession();
+  if (s) {
+    if (acctActiveId() === cloudProfileId(s.user_id)) {
+      if (CLOUD.syncTimer) { clearTimeout(CLOUD.syncTimer); CLOUD.syncTimer = null; }
+      await cloudSyncNow({ auto: true });
+    }
+    cloudSuspendStart();
+    try {
+      if (acctActiveId() !== ACCT.DEFAULT_ID) acctSwitchTo(ACCT.DEFAULT_ID, { silent: true });
+      cloudClearSession();
+    } finally { cloudSuspendEnd(); }
+  } else if (acctActiveId() !== ACCT.DEFAULT_ID) {
+    cloudSuspendStart();
+    try { acctSwitchTo(ACCT.DEFAULT_ID, { silent: true }); } finally { cloudSuspendEnd(); }
+  }
+  if ($('account-overlay')) acctRenderCurrent();
+  return { ok: true };
+}
+
+/* ---- 모달 버튼: ☁️ 지금 동기화 · 🚪 로그아웃 ---- */
+async function acctDoSync() {
+  const btn = $('acct-sync-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '동기화 중…'; }
+  let res;
+  try { res = await cloudSyncNow({ manual: true }); } catch (e) { res = { ok: false, msg: '동기화 중 문제가 생겼어요.' }; }
+  if (btn) { btn.disabled = false; btn.textContent = '☁️ 지금 동기화'; }
+  if ($('account-overlay')) acctRenderCurrent();
+  return res;
+}
+async function acctDoLogout() {
+  const btn = $('acct-logout-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '로그아웃 중…'; }
+  try { await cloudLogout(); } catch (e) {}
+  ACCT.deleteConfirm = null;
+  toast('🚪 로그아웃했어요. 게스트(기본 계정)로 돌아왔어요.', 'good', 2000);
+  acctSetLoginMsg('로그아웃했어요. 게스트(기본 계정)로 돌아왔어요.', 'ok');
+  acctRender();
+}
+
+/* ---- 부팅 시: 세션이 있으면 다른 기기에서 바뀐 최신 클라우드 세이브 확인 ---- */
+async function cloudBootSync() {
+  const s = cloudGetSession();
+  if (!s) return;
+  if (acctActiveId() !== cloudProfileId(s.user_id)) return;
+  if (CLOUD.syncing) return;
+  if (cloudIsDirty(s.user_id)) { cloudScheduleSync(); return; }   // 아직 못 올린 로컬 변경이 있으면 로컬을 우선 업로드
+  const tk = await cloudEnsureToken();
+  if (!tk.ok) { CLOUD.lastErr = tk.msg || ''; if ($('account-overlay')) acctRenderCurrent(); return; }
+  const rr = await SupaCloud.fetchRow(tk.session);
+  if (!rr.ok) { if (rr.net) CLOUD.lastErr = '오프라인 — 나중에 다시 시도할게요'; if ($('account-overlay')) acctRenderCurrent(); return; }
+  const cloudAt = (rr.row && rr.row.updated_at) ? Date.parse(rr.row.updated_at) : 0;
+  const localAt = s.last_sync_at || 0;
+  if (rr.row && cloudAt > localAt + 1500) {
+    const snap = cloudCleanSnap(rr.row.save_data || {});
+    acctSetSnapshot(cloudProfileId(s.user_id), snap);
+    cloudSuspendStart();
+    try { cloudApplySnapshotInner(snap); } finally { cloudSuspendEnd(); }
+    const ns = cloudGetSession() || s;
+    ns.last_sync_at = cloudAt;
+    cloudSetSession(ns);
+    toast('☁️ 클라우드에서 최신 세이브를 불러왔어요.', 'good', 1800);
+  } else if (!rr.row) {
+    cloudMarkDirty(s.user_id); cloudScheduleSync();
+  }
+  if ($('account-overlay')) acctRenderCurrent();
+}
+
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('pagehide', function () {
+    if (CLOUD.syncTimer && cloudGetSession()) { clearTimeout(CLOUD.syncTimer); CLOUD.syncTimer = null; cloudSyncNow({ auto: true, keepalive: true }); }
+  });
+  setTimeout(function () { try { cloudBootSync(); } catch (e) {} }, 450);
 }
 
 /* ============================================================
@@ -8874,6 +9429,14 @@ window.JJR = {
   },
   resetAll() { clearAllSave(); renderTitle(); },
   account: { open: (t) => acctOpen(t), close: () => acctClose(), activeId: () => acctActiveId(), accounts: () => acctAccounts(), list: () => acctLoadIndex(), liveSnapshot: () => acctLiveSnapshot(), switchTo: (id) => acctSwitchTo(id), summaryOfSnap: (s) => acctSummaryOfSnap(s), login: (u, p) => acctLoginCore(u, p), register: (u, p, copyCurrent) => acctRegisterCore(u, p, copyCurrent), guest: () => acctGoGuest(), deleteAccount: (id) => acctDeleteAccount(id) },
+  cloud: {
+    client: SupaCloud, state: () => CLOUD, emailFor: (u) => SupaCloud.emailFor(u), normUser: (u) => SupaCloud.normUser(u),
+    session: () => cloudGetSession(), status: () => { const s = cloudGetSession(); return { loggedIn: !!s, userId: s ? s.user_id : '', username: s ? s.username : '', syncing: CLOUD.syncing, pending: CLOUD.pending, lastErr: CLOUD.lastErr, dirty: s ? cloudIsDirty(s.user_id) : false, suppress: CLOUD.suppress, offline: SupaCloud.offline, lastSyncAt: s ? (s.last_sync_at || 0) : 0 }; },
+    login: (u, p) => cloudLoginCore(u, p), signup: (u, p, copy) => cloudSignupCore(u, p, copy), syncNow: (o) => cloudSyncNow(o || { manual: true }),
+    logout: () => cloudLogout(), ensureToken: () => cloudEnsureToken(), bootSync: () => cloudBootSync(),
+    fetchRow: () => { const s = cloudGetSession(); return s ? SupaCloud.fetchRow(s) : Promise.resolve({ ok: false, code: 'no_session' }); },
+    deleteRow: () => { const s = cloudGetSession(); return s ? SupaCloud.deleteRow(s) : Promise.resolve({ ok: false, code: 'no_session' }); },
+  },
   doTutorialPull, hasTutorialPending, renderTutorial,
 };
 
