@@ -2560,6 +2560,129 @@ html[data-force-landscape] .acct-cloud-strip { padding: 3px 7px; gap: 3px 6px; m
 html[data-force-landscape] .acct-cloud-info b { font-size: 12px; }
 html[data-force-landscape] .acct-cloud-info small { font-size: 9.5px; }
 html[data-force-landscape] .acct-cloud-strip .acct-btn { min-height: 32px; padding: 0 7px; font-size: 11px; }
+
+
+/* ============================================================
+   v15 — 📊 인게임 속성 상성표 (타이틀 · 배틀 HUD 버튼 + 모달)
+   ============================================================ */
+html .icon-btn.tchart-title-btn { width: auto; min-width: 44px; padding: 0 10px; gap: 4px; font: 800 13.5px var(--font-head); color: #c9f0ff; border-color: rgba(120, 205, 255, .55); white-space: nowrap; }
+.title-top { flex-wrap: wrap; row-gap: 6px; }
+.title-top-right { margin-left: auto; }
+.tc-hud-lbl { display: none; }
+.tchart-overlay {
+  position: absolute; inset: 0; z-index: 76;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px; padding-bottom: calc(10px + var(--safe-b));
+  background: rgba(4, 2, 9, .82); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  animation: fadeIn .16s;
+}
+.tchart-card {
+  width: 100%; max-width: 440px; max-height: calc(96 * var(--vh-u));
+  display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 12px;
+  background: linear-gradient(165deg, #251440, #110822 78%);
+  border: 3px solid #5b3a94; border-radius: 20px;
+  box-shadow: 0 0 0 3px #07040d, 0 18px 46px rgba(0, 0, 0, .75), 0 0 36px rgba(150, 80, 255, .25);
+  animation: popIn .2s cubic-bezier(.2, 1.4, .4, 1);
+  overflow: hidden;
+}
+.tchart-head { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.tchart-title { flex: 1; min-width: 0; font: 900 19px var(--font-head); color: #ffe88f; text-shadow: 2px 2px 0 #2a0a3d; white-space: nowrap; text-align: left; }
+.tchart-close { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 13px; background: #1a0f2e; border: 2px solid #4b2d78; color: #fff; font: 900 18px var(--font-head); display: flex; align-items: center; justify-content: center; }
+.tchart-close:active { transform: translateY(2px); }
+.tchart-cycle { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 3px; flex: 0 0 auto; min-width: 0; }
+.tc-badge { display: inline-flex; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 999px; font: 800 12px var(--font-head); line-height: 1.25; color: #120716; white-space: nowrap; flex: 0 0 auto; border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
+.tc-arrow { font: 900 13px var(--font-head); color: #a993cc; flex: 0 0 auto; line-height: 1; }
+.tchart-body { display: flex; flex-direction: column; gap: 7px; min-height: 0; flex: 1 1 auto; }
+.tchart-matrix-wrap { display: flex; justify-content: center; min-width: 0; flex: 0 0 auto; }
+.tchart-matrix { border-collapse: separate; border-spacing: 3px; table-layout: fixed; width: 100%; max-width: 372px; }
+.tchart-matrix th, .tchart-matrix td { padding: 0 2px; margin: 0; text-align: center; vertical-align: middle; height: 36px; border-radius: 8px; border: 1.5px solid transparent; font: 800 12.5px var(--font-head); line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.tchart-matrix thead th { height: 28px; }
+.tchart-matrix .tc-corner { width: 62px; font: 700 9px var(--font-head); color: #a993cc; line-height: 1.15; white-space: normal; }
+.tchart-matrix .tc-type { color: #120716; }
+.tchart-matrix .tc-row-h { font-size: 11.5px; }
+.tchart-matrix .tc-col-h { font-size: 11px; }
+.tchart-matrix .tc-cell.eff-up { background: linear-gradient(135deg, rgba(82, 230, 132, .34), rgba(255, 210, 58, .30)); border-color: #7be6a2; color: #fff6c0; text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 0 8px rgba(82, 230, 132, .45); }
+.tchart-matrix .tc-cell.eff-down { background: linear-gradient(135deg, rgba(255, 68, 94, .34), rgba(110, 18, 54, .62)); border-color: #ff5a72; color: #ffc4cf; text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 0 8px rgba(255, 68, 94, .4); }
+.tchart-matrix .tc-cell.eff-eq { background: rgba(16, 10, 30, .72); border-color: #2c1c46; color: #9a89b8; }
+.tchart-matrix .hl-ally { box-shadow: inset 0 0 0 2px #38d6ff, 0 0 10px rgba(56, 214, 255, .4); }
+.tchart-matrix .hl-foe { box-shadow: inset 0 0 0 2px #ff3d8b, 0 0 10px rgba(255, 61, 139, .4); }
+.tchart-matrix .hl-meet { box-shadow: inset 0 0 0 2.5px #ffd23a, 0 0 14px rgba(255, 210, 58, .85); position: relative; z-index: 2; animation: tcMeet 1s ease-in-out infinite alternate; }
+@keyframes tcMeet { from { filter: brightness(1); } to { filter: brightness(1.3); } }
+.tchart-side { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.tchart-now { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; border-radius: 12px; background: rgba(8, 13, 26, .72); border: 1.5px solid #3f5f9a; }
+.tc-now-head { font: 800 10.5px var(--font-head); color: #9fd0ff; text-align: left; line-height: 1.25; overflow-wrap: anywhere; }
+.tc-now-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; min-width: 0; }
+.tc-now-k { font: 800 11px var(--font-head); color: #d9c8ff; flex: 0 0 auto; min-width: 42px; text-align: left; }
+.tc-now-row .tc-badge { font-size: 11px; padding: 2px 5px; }
+.tc-now-v { font: 900 12px var(--font-head); flex: 0 0 auto; margin-left: auto; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.tc-now-v.eff-up { color: #8dffb5; background: rgba(30, 90, 50, .5); border: 1px solid #56d98a; }
+.tc-now-v.eff-down { color: #ffb0be; background: rgba(100, 20, 40, .5); border: 1px solid #ff5a72; }
+.tc-now-v.eff-eq { color: #c3b3e0; background: rgba(40, 30, 64, .6); border: 1px solid #5a3a8c; }
+.tc-hint { font: 700 11px var(--font-body); color: #cbb8ee; text-align: center; line-height: 1.35; }
+.tchart-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 8px; font: 800 11px var(--font-head); }
+.tc-lg.up { color: #8dffb5; }
+.tc-lg.down { color: #ff9fb0; }
+.tc-lg.eq { color: #a993cc; }
+.tchart-note { font: 700 10.5px var(--font-body); color: #cbb8ee; text-align: center; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+/* 좁은 세로 화면(네이티브 portrait)에서 HUD 에 📊 버튼이 들어가면 웨이브 필 카드에 아레나 이름이 들어설 자리가 없다:
+   이미 말줄임으로 잘리던 아레나 이름·구분점을 숨겨 'WAVE 1'만 깔끔하게 (강제 가로·가로 모드에서는 그대로 표시) */
+@media (orientation: portrait) and (max-width: 480px) {
+  html:not([data-force-landscape]) .wave-pill .wv-sep,
+  html:not([data-force-landscape]) .wave-pill .wv-arena { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .tchart-card { max-width: 720px; padding: 6px 10px 7px; gap: 4px; border-radius: 16px; }
+  .tchart-title { font-size: 15px; }
+  .tchart-close { width: 32px; height: 32px; font-size: 15px; border-radius: 10px; }
+  .tchart-cycle { gap: 2px 3px; flex-wrap: nowrap; }
+  .tc-badge { font-size: 11px; padding: 2px 5px; }
+  .tc-arrow { font-size: 11px; }
+  .tchart-body { flex-direction: row; align-items: center; gap: 10px; }
+  .tchart-matrix-wrap { flex: 1 1 auto; }
+  .tchart-matrix { border-spacing: 2px; max-width: 392px; }
+  .tchart-matrix th, .tchart-matrix td { height: 30px; border-radius: 7px; font-size: 11.5px; }
+  .tchart-matrix thead th { height: 22px; }
+  .tchart-matrix .tc-corner { width: 58px; font-size: 8px; }
+  .tchart-matrix .tc-row-h { font-size: 10.5px; }
+  .tchart-matrix .tc-col-h { font-size: 10.5px; }
+  .tchart-side { flex: 0 0 288px; max-width: 288px; min-width: 0; gap: 4px; justify-content: center; }
+  .tchart-now { padding: 4px 6px; gap: 2px; }
+  .tc-now-head { font-size: 9.5px; }
+  .tc-now-k { font-size: 10px; min-width: 34px; }
+  .tc-now-row .tc-badge { font-size: 10px; padding: 1px 4px; }
+  .tc-now-v { font-size: 10.5px; padding: 1px 5px; }
+  .tc-hint { font-size: 10px; text-align: left; }
+  .tchart-legend { justify-content: flex-start; font-size: 10px; gap: 2px 6px; }
+  .tchart-note { font-size: 10px; text-align: left; line-height: 1.3; }
+  .hud-btn.tchart-hud-btn { width: auto; min-width: 32px; padding: 0 8px; gap: 3px; font: 800 11px var(--font-head); }
+  .tc-hud-lbl { display: inline; }
+}
+html[data-force-landscape] .tchart-card { max-width: 720px; padding: 6px 10px 7px; gap: 4px; border-radius: 16px; }
+html[data-force-landscape] .tchart-title { font-size: 15px; }
+html[data-force-landscape] .tchart-close { width: 32px; height: 32px; font-size: 15px; border-radius: 10px; }
+html[data-force-landscape] .tchart-cycle { gap: 2px 3px; flex-wrap: nowrap; }
+html[data-force-landscape] .tc-badge { font-size: 11px; padding: 2px 5px; }
+html[data-force-landscape] .tc-arrow { font-size: 11px; }
+html[data-force-landscape] .tchart-body { flex-direction: row; align-items: center; gap: 10px; }
+html[data-force-landscape] .tchart-matrix-wrap { flex: 1 1 auto; }
+html[data-force-landscape] .tchart-matrix { border-spacing: 2px; max-width: 392px; }
+html[data-force-landscape] .tchart-matrix th, .tchart-matrix td { height: 30px; border-radius: 7px; font-size: 11.5px; }
+html[data-force-landscape] .tchart-matrix thead th { height: 22px; }
+html[data-force-landscape] .tchart-matrix .tc-corner { width: 58px; font-size: 8px; }
+html[data-force-landscape] .tchart-matrix .tc-row-h { font-size: 10.5px; }
+html[data-force-landscape] .tchart-matrix .tc-col-h { font-size: 10.5px; }
+html[data-force-landscape] .tchart-side { flex: 0 0 288px; max-width: 288px; min-width: 0; gap: 4px; justify-content: center; }
+html[data-force-landscape] .tchart-now { padding: 4px 6px; gap: 2px; }
+html[data-force-landscape] .tc-now-head { font-size: 9.5px; }
+html[data-force-landscape] .tc-now-k { font-size: 10px; min-width: 34px; }
+html[data-force-landscape] .tc-now-row .tc-badge { font-size: 10px; padding: 1px 4px; }
+html[data-force-landscape] .tc-now-v { font-size: 10.5px; padding: 1px 5px; }
+html[data-force-landscape] .tc-hint { font-size: 10px; text-align: left; }
+html[data-force-landscape] .tchart-legend { justify-content: flex-start; font-size: 10px; gap: 2px 6px; }
+html[data-force-landscape] .tchart-note { font-size: 10px; text-align: left; line-height: 1.3; }
+html[data-force-landscape] .hud-btn.tchart-hud-btn { width: auto; min-width: 32px; padding: 0 8px; gap: 3px; font: 800 11px var(--font-head); }
+html[data-force-landscape] .tc-hud-lbl { display: inline; }
 </style>
 </head>
 <body>
@@ -2578,6 +2701,7 @@ html[data-force-landscape] .acct-cloud-strip .acct-btn { min-height: 32px; paddi
     <div class="stats-pill" id="title-stats">최고 웨이브 0 · 💿 DISC 0장 · 해금 0/54</div>
     <div class="title-top-right">
       <button type="button" class="icon-btn orient-btn" data-orient-toggle aria-label="화면 방향 전환" aria-pressed="true">🔄 가로</button>
+      <button type="button" class="icon-btn tchart-title-btn" id="btn-typechart-title" aria-label="속성 상성표 열기">📊 상성</button>
       <button id="btn-mute" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
     </div>
   </div>
@@ -2654,6 +2778,7 @@ html[data-force-landscape] .acct-cloud-strip .acct-btn { min-height: 32px; paddi
         <span class="wv-arena" id="hud-arena">모리오초 상점가</span>
         <span class="wv-boss hidden" id="hud-boss">BOSS</span>
       </div>
+      <button type="button" class="hud-btn tchart-hud-btn" id="btn-typechart-hud" aria-label="속성 상성표" title="속성 상성표">📊<span class="tc-hud-lbl">상성</span></button>
       <button type="button" class="hud-btn orient-btn" data-orient-toggle aria-label="화면 방향 전환" aria-pressed="true">🔄 가로</button>
       <button class="hud-btn speed" id="btn-speed" aria-label="배속">1×</button>
       <button class="hud-btn pause" id="btn-battle-menu" aria-label="일시정지"><span class="pause-ico"></span></button>
@@ -2764,6 +2889,25 @@ html[data-force-landscape] .acct-cloud-strip .acct-btn { min-height: 32px; paddi
 
 <!-- ================= OVERLAYS ================= -->
 <div id="overlay-root"></div>
+
+<!-- v15: 📊 속성 상성표 모달 (TYPE_ORDER · TYPES · typeEff 동적 렌더) -->
+<div id="typechart-modal" class="tchart-overlay hidden" aria-hidden="true">
+  <div class="tchart-card" role="dialog" aria-modal="true" aria-label="속성 상성표">
+    <div class="tchart-head">
+      <div class="tchart-title">📊 속성 상성표</div>
+      <button type="button" class="tchart-close" id="typechart-close" aria-label="상성표 닫기">✕</button>
+    </div>
+    <div class="tchart-cycle" id="tchart-cycle" aria-label="5속성 순환"></div>
+    <div class="tchart-body">
+      <div class="tchart-matrix-wrap"><table class="tchart-matrix" id="tchart-matrix" aria-label="공격 타입 × 방어 타입 상성표"></table></div>
+      <div class="tchart-side">
+        <div class="tchart-now" id="tchart-now"></div>
+        <div class="tchart-legend" id="tchart-legend"></div>
+        <div class="tchart-note" id="tchart-note">시간 정지 면역은 타입이 아니라 시간 정지 기술 보유 여부로 판정돼요 (더 월드 · 오버 헤븐 · 더 월드 AU · 스타플 더 월드 등).</div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div id="boss-banner">
   <div class="bb-stripes"></div>
@@ -9176,6 +9320,89 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 }
 
 /* ============================================================
+   v15 — 📊 인게임 속성 상성표 모달 (TYPE_ORDER · TYPES · typeEff 동적 렌더)
+   ============================================================ */
+const TCHART_EL = 'typechart-modal';
+function tcTypeChip(t) {
+  const T = TYPES[t];
+  return `<span class="tc-badge" data-type="${t}" style="background:${T.grad}">${T.icon} ${T.ko}</span>`;
+}
+function tcEffFmt(v) {
+  if (v > 1) return { cls: 'eff-up', txt: '▲ ' + v.toFixed(1) };
+  if (v < 1) return { cls: 'eff-down', txt: '▼ ' + v.toFixed(1) };
+  return { cls: 'eff-eq', txt: '·' };
+}
+function tcDuelNow() {
+  if (S.screen !== 'battle' || !S.run || !S.enemy || !S.enemy.stand || S.battleOver) return null;
+  try {
+    const m = activeMember(); const ast = STAND_BY_ID[m.id]; const est = S.enemy.stand;
+    if (!ast || !est) return null;
+    return { ally: ast.type, foe: est.type, allyName: ast.name, foeName: est.name, wave: S.wave };
+  } catch (e) { return null; }
+}
+function tchartRender() {
+  const cyc = $('tchart-cycle'), mat = $('tchart-matrix'), leg = $('tchart-legend'), now = $('tchart-now');
+  if (!cyc || !mat || !leg || !now) return;
+  const cur = tcDuelNow();
+  const allyT = cur ? cur.ally : null, foeT = cur ? cur.foe : null;
+  // ① 5속성 순환 — TYPES[t].strong 체인을 따라 동적으로 (파워 → 원격 → 트릭 → 시공 → 생명 → 파워)
+  const seq = []; let t = TYPE_ORDER[0];
+  for (let i = 0; i <= TYPE_ORDER.length; i++) {
+    seq.push(t);
+    const nx = TYPES[t] && TYPES[t].strong;
+    if (!nx || nx === TYPE_ORDER[0]) break;
+    t = nx;
+  }
+  seq.push(seq[0]);
+  cyc.innerHTML = seq.map((k, i) => (i ? '<span class="tc-arrow" aria-hidden="true">→</span>' : '') + tcTypeChip(k)).join('');
+  // ② 5×5 상성 매트릭스 (행 = 공격 타입, 열 = 방어 타입) — 값은 typeEff(atk, def)에서 직접
+  const head = '<tr><th class="tc-corner" scope="col">공격↓<br>방어→</th>' + TYPE_ORDER.map(k => {
+    const T = TYPES[k];
+    const hl = k === foeT ? ' hl-foe' : '';
+    return `<th class="tc-type tc-col-h tc-col-${k}${hl}" scope="col" data-type="${k}" style="background:${T.grad}">${T.icon} ${T.ko}</th>`;
+  }).join('') + '</tr>';
+  const rows = TYPE_ORDER.map(a => {
+    const A = TYPES[a];
+    const rhl = a === allyT ? ' hl-ally' : '';
+    const rh = `<th class="tc-type tc-row-h tc-row-${a}${rhl}" scope="row" data-type="${a}" style="background:${A.grad}">${A.icon} ${A.ko}</th>`;
+    const cells = TYPE_ORDER.map(d => {
+      const v = typeEff(a, d);
+      const f = tcEffFmt(v);
+      const hl = (a === allyT && d === foeT) ? ' hl-meet' : a === allyT ? ' hl-ally' : d === foeT ? ' hl-foe' : '';
+      return `<td class="tc-cell ${f.cls}${hl}" data-atk="${a}" data-def="${d}" data-eff="${v}">${f.txt}</td>`;
+    }).join('');
+    return `<tr data-atk-row="${a}">${rh}${cells}</tr>`;
+  }).join('');
+  mat.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+  mat.setAttribute('data-ally', allyT || '');
+  mat.setAttribute('data-foe', foeT || '');
+  // ③ 범례 (값도 typeEff에서)
+  const hi = typeEff('POWER', TYPES.POWER.strong), lo = typeEff('POWER', TYPES.POWER.weak);
+  leg.innerHTML = `<span class="tc-lg up">▲ ${hi.toFixed(1)} 유리</span><span class="tc-lg down">▼ ${lo.toFixed(1)} 불리</span><span class="tc-lg eq">· 1.0 보통</span>`;
+  // ④ 지금 배틀 하이라이트 요약 (아니면 안내 문구)
+  if (cur) {
+    const a = typeEff(cur.ally, cur.foe), b = typeEff(cur.foe, cur.ally);
+    const fa = tcEffFmt(a), fb = tcEffFmt(b);
+    now.innerHTML = `<div class="tc-now-head">⚔️ 지금 배틀 · WAVE ${cur.wave} — ${esc(cur.allyName)} vs ${esc(cur.foeName)}</div>` +
+      `<div class="tc-now-row"><span class="tc-now-k">내 공격</span>${tcTypeChip(cur.ally)}<span class="tc-arrow" aria-hidden="true">→</span>${tcTypeChip(cur.foe)}<span class="tc-now-v ${fa.cls}">${fa.txt}</span></div>` +
+      `<div class="tc-now-row"><span class="tc-now-k">적 공격</span>${tcTypeChip(cur.foe)}<span class="tc-arrow" aria-hidden="true">→</span>${tcTypeChip(cur.ally)}<span class="tc-now-v ${fb.cls}">${fb.txt}</span></div>`;
+  } else {
+    now.innerHTML = '<div class="tc-hint">⚔️ 배틀 중에 열면 지금 상대와의 상성이 표에서 강조돼요.</div>';
+  }
+}
+function isTypeChartOpen() { const m = $(TCHART_EL); return !!m && !m.classList.contains('hidden'); }
+function openTypeChart() { const m = $(TCHART_EL); if (!m) return; tchartRender(); m.classList.remove('hidden'); m.setAttribute('aria-hidden', 'false'); }
+function closeTypeChart() { const m = $(TCHART_EL); if (!m) return; m.classList.add('hidden'); m.setAttribute('aria-hidden', 'true'); }
+function toggleTypeChart() { if (isTypeChartOpen()) closeTypeChart(); else openTypeChart(); }
+(function wireTypeChart() {
+  const tb = $('btn-typechart-title'); if (tb) tb.addEventListener('click', () => { SFX.unlock(); SFX.tab(); toggleTypeChart(); });
+  const hb = $('btn-typechart-hud'); if (hb) hb.addEventListener('click', () => { SFX.tab(); toggleTypeChart(); });
+  const xb = $('typechart-close'); if (xb) xb.addEventListener('click', () => { SFX.tab(); closeTypeChart(); });
+  const md = $(TCHART_EL); if (md) md.addEventListener('click', (e) => { if (e.target === md) closeTypeChart(); });
+  document.addEventListener('keydown', (e) => { if ((e.key === 'Escape' || e.key === 'Esc') && isTypeChartOpen()) { e.preventDefault(); closeTypeChart(); } });
+})();
+
+/* ============================================================
    WIRING / INIT
    ============================================================ */
 function clearAllSave() {
@@ -9428,6 +9655,7 @@ window.JJR = {
     renderTitle(); renderTitleStatsOnly();
   },
   resetAll() { clearAllSave(); renderTitle(); },
+  typechart: { open: () => openTypeChart(), close: () => closeTypeChart(), isOpen: () => isTypeChartOpen(), render: () => tchartRender(), duel: () => tcDuelNow() },
   account: { open: (t) => acctOpen(t), close: () => acctClose(), activeId: () => acctActiveId(), accounts: () => acctAccounts(), list: () => acctLoadIndex(), liveSnapshot: () => acctLiveSnapshot(), switchTo: (id) => acctSwitchTo(id), summaryOfSnap: (s) => acctSummaryOfSnap(s), login: (u, p) => acctLoginCore(u, p), register: (u, p, copyCurrent) => acctRegisterCore(u, p, copyCurrent), guest: () => acctGoGuest(), deleteAccount: (id) => acctDeleteAccount(id) },
   cloud: {
     client: SupaCloud, state: () => CLOUD, emailFor: (u) => SupaCloud.emailFor(u), normUser: (u) => SupaCloud.normUser(u),
