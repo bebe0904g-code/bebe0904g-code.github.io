@@ -2683,6 +2683,100 @@ html[data-force-landscape] .tchart-legend { justify-content: flex-start; font-si
 html[data-force-landscape] .tchart-note { font-size: 10px; text-align: left; line-height: 1.3; }
 html[data-force-landscape] .hud-btn.tchart-hud-btn { width: auto; min-width: 32px; padding: 0 8px; gap: 3px; font: 800 11px var(--font-head); }
 html[data-force-landscape] .tc-hud-lbl { display: inline; }
+
+/* ============================================================
+   v16 — 전투 임팩트 캔버스 · 바이옴 입자 · 상태칩 · 도감 · 결과 요약
+   ============================================================ */
+#fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 14; pointer-events: none; display: block; }
+.arena-flash { position: absolute; inset: 0; z-index: 15; pointer-events: none; opacity: 0; }
+.arena-flash.crit { background: radial-gradient(circle at 50% 48%, rgba(255,240,150,.98), rgba(255,180,60,.42) 40%, rgba(255,180,60,0) 72%); animation: v16flash .2s ease-out; }
+.arena-flash.weak { background: radial-gradient(circle at 50% 48%, rgba(190,250,255,.95), rgba(90,220,255,.4) 42%, rgba(90,220,255,0) 72%); animation: v16flash .18s ease-out; }
+@keyframes v16flash { 0% { opacity: .72; } 100% { opacity: 0; } }
+
+.biome-fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.biome-fx i { position: absolute; display: block; opacity: 0; border-radius: 50%; will-change: transform, opacity; animation-duration: var(--d, 8s); animation-delay: var(--dl, 0s); animation-timing-function: linear; animation-iteration-count: infinite; }
+.biome-fx[data-biome="morioh"] i { background: radial-gradient(circle at 35% 35%, #ffe3f0, #ff86b8 62%, rgba(255,134,184,0) 74%); border-radius: 72% 24% 72% 24%; animation-name: v16Petal; }
+.biome-fx[data-biome="venice"] i { background: radial-gradient(circle, #f2fcff 0%, #7fd6ff 42%, rgba(127,214,255,0) 72%); animation-name: v16Twinkle; }
+.biome-fx[data-biome="dolphin"] i { background: radial-gradient(circle at 40% 34%, rgba(255,255,255,.96), rgba(186,236,255,.55) 52%, rgba(186,236,255,0) 74%); border: 1px solid rgba(255,255,255,.35); animation-name: v16Rise; }
+.biome-fx[data-biome="cairo"] i { background: radial-gradient(circle, #ffe8b8 0%, #e6b368 58%, rgba(230,179,104,0) 74%); animation-name: v16Sand; }
+.biome-fx[data-biome="heaven"] i { background: radial-gradient(circle, #fffce6 0%, #ffd23a 48%, rgba(255,210,58,0) 74%); box-shadow: 0 0 6px rgba(255,220,110,.55); animation-name: v16Rise; }
+@keyframes v16Petal { 0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; } 12% { opacity: .88; } 84% { opacity: .7; } 100% { transform: translate3d(var(--dx, -46px), var(--dy, 320px), 0) rotate(var(--dr, 300deg)); opacity: 0; } }
+@keyframes v16Twinkle { 0%, 100% { opacity: 0; transform: translate3d(0, 4px, 0) scale(.5); } 50% { opacity: .95; transform: translate3d(var(--dx, 5px), -12px, 0) scale(1.2); } }
+@keyframes v16Rise { 0% { transform: translate3d(0, 26px, 0) scale(.65); opacity: 0; } 18% { opacity: .85; } 82% { opacity: .55; } 100% { transform: translate3d(var(--dx, 14px), -130px, 0) scale(1.15); opacity: 0; } }
+@keyframes v16Sand { 0% { transform: translate3d(var(--dx0, -70px), 10px, 0); opacity: 0; } 22% { opacity: .6; } 78% { opacity: .5; } 100% { transform: translate3d(var(--dx1, 70px), -14px, 0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .biome-fx { display: none; } }
+
+/* 상태이상 칩(▲▼) · PP 색상 · 필사 버튼 */
+.st-chip.good { text-shadow: 0 0 5px rgba(80, 255, 150, .35); }
+.st-chip.bad { text-shadow: 0 0 5px rgba(255, 90, 130, .35); }
+.move-btn .mv-pp.pp-mid { color: #ffe08a; }
+.move-btn .mv-pp.pp-low { color: #ff8a9a; }
+.move-btn .mv-pp.pp-zero { color: #8b7aa6; }
+.move-btn .mv-eff.even { background: #242e46; color: #aebcd8; }
+.move-btn.pp-empty { opacity: .55; }
+.pp-zero-note { font: 800 11.5px var(--font-head); color: #ffd76a; text-align: center; padding: 2px 6px 5px; }
+.move-btn.struggle-btn { border-color: #ffb13a; }
+.move-btn.struggle-btn .mv-eff { background: linear-gradient(135deg, #ffd23a, #ff7a3d); color: #1a0b12; }
+
+/* 도감: 수집률 바 + 타입/등급 필터 + 상세 매치업/진화 체인 */
+.dex-progress { display: flex; align-items: center; gap: 8px; padding: 0 14px 6px; flex: 0 0 auto; min-width: 0; }
+.dp-bar { flex: 1 1 auto; min-width: 40px; height: 10px; border-radius: 999px; background: #140b24; border: 1.5px solid #3d2960; overflow: hidden; }
+.dp-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38d6ff, #52e684 55%, #ffd23a); transition: width .35s; }
+.dp-txt { flex: 0 0 auto; font: 800 11px var(--font-num); color: #ffe27a; white-space: nowrap; }
+.dex-f2 { padding: 0 12px 6px; gap: 5px; align-items: center; }
+.dex-f2 .fchip { min-height: 30px; padding: 0 9px; font-size: 12px; border-width: 1.5px; border-radius: 999px; }
+.dex-f2 .fsep { flex: 0 0 auto; width: 1.5px; height: 20px; background: #3d2960; margin: 0 2px; }
+.dm-matchup { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0; }
+.dm-mm { flex: 1 1 120px; min-width: 0; padding: 5px 7px; border-radius: 10px; background: rgba(8, 13, 26, .62); border: 1.5px solid #3f5f9a; display: flex; align-items: center; gap: 3px; flex-wrap: wrap; font: 800 10.5px var(--font-head); color: #d9c8ff; }
+.dm-mm .tc-badge { font-size: 10.5px; padding: 1px 4px; }
+.dm-mm b { margin-left: auto; white-space: nowrap; }
+.dm-chain-box { margin: 6px 0; }
+.dm-chain { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
+.dm-chain-node { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 3px; border-radius: 9px; border: 1.5px solid #3d2960; background: #150c24; min-width: 50px; max-width: 64px; }
+.dm-chain-node.cur { border-color: #ffd23a; box-shadow: 0 0 8px rgba(255, 210, 58, .45); }
+.dm-chain-node.locked { opacity: .72; }
+.dm-chain-art { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+.dm-chain-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dm-chain-node.locked .dm-chain-art img { filter: grayscale(1) brightness(.45); }
+.dm-chain-node span { font: 700 8.5px var(--font-head); color: #c9b5ee; max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-chain-arrow { color: #ffd23a; font: 900 11px var(--font-head); }
+
+/* 런 종료/클리어 기록 요약 */
+.rs-box { max-width: 430px; }
+.rs-record { display: inline-block; margin: 2px 0 6px; padding: 3px 11px; border-radius: 999px; font: 900 12px var(--font-head); background: linear-gradient(135deg, #ffd23a, #ff9a3d); color: #1a0b12; box-shadow: 0 0 12px rgba(255, 190, 60, .5); }
+.rs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 6px 0 8px; }
+.rs-cell { background: rgba(8, 13, 26, .62); border: 1.5px solid #3d2a63; border-radius: 10px; padding: 4px 5px; text-align: center; min-width: 0; }
+.rs-cell small { display: block; font: 700 9px var(--font-head); color: #a993cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-cell b { font: 900 14px var(--font-num); color: #fff; }
+.rs-party { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 2px 0 8px; }
+.rs-party span { font: 700 10px var(--font-head); padding: 2px 6px; border-radius: 6px; background: #1a0f2e; border: 1px solid #4b2d78; color: #d9c8ff; }
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .dex-progress { padding: 0 14px 3px; gap: 6px; }
+  .dp-bar { height: 7px; }
+  .dp-txt { font-size: 9.5px; }
+  .dex-f2 { padding: 0 12px 3px; gap: 4px; }
+  .dex-f2 .fchip { min-height: 26px; padding: 0 7px; font-size: 10.5px; }
+  .dex-f2 .fsep { height: 16px; }
+  .rs-box { max-height: calc(92 * var(--vh-u)); overflow-y: auto; padding: 10px 12px; }
+  .rs-grid { gap: 3px; margin: 3px 0 5px; }
+  .rs-cell b { font-size: 12px; }
+  .rs-cell small { font-size: 8px; }
+  .rs-record { font-size: 10.5px; padding: 2px 8px; margin: 1px 0 3px; }
+  .rs-party { margin: 1px 0 4px; }
+}
+html[data-force-landscape] .dex-progress { padding: 0 14px 3px; gap: 6px; }
+html[data-force-landscape] .dp-bar { height: 7px; }
+html[data-force-landscape] .dp-txt { font-size: 9.5px; }
+html[data-force-landscape] .dex-f2 { padding: 0 12px 3px; gap: 4px; }
+html[data-force-landscape] .dex-f2 .fchip { min-height: 26px; padding: 0 7px; font-size: 10.5px; }
+html[data-force-landscape] .dex-f2 .fsep { height: 16px; }
+html[data-force-landscape] .rs-box { max-height: calc(92 * var(--vh-u)); overflow-y: auto; padding: 10px 12px; }
+html[data-force-landscape] .rs-grid { gap: 3px; margin: 3px 0 5px; }
+html[data-force-landscape] .rs-cell b { font-size: 12px; }
+html[data-force-landscape] .rs-cell small { font-size: 8px; }
+html[data-force-landscape] .rs-record { font-size: 10.5px; padding: 2px 8px; margin: 1px 0 3px; }
+html[data-force-landscape] .rs-party { margin: 1px 0 4px; }
 </style>
 </head>
 <body>
@@ -2788,6 +2882,7 @@ html[data-force-landscape] .tc-hud-lbl { display: inline; }
     <div class="arena-bg" id="arena-bg"></div>
     <div class="arena-vignette"></div>
     <div class="arena-speedlines"></div>
+    <div class="biome-fx" id="biome-fx" data-biome="morioh" aria-hidden="true"></div>
     <div class="arena-timehaze" id="arena-timehaze" aria-hidden="true"></div>
     <div class="plate-box foe-plate" id="foe-plate">
       <div class="plate-row">
@@ -2830,6 +2925,8 @@ html[data-force-landscape] .tc-hud-lbl { display: inline; }
     <div id="zahando-fx" aria-hidden="true"></div>
     <div id="rush-fx" aria-hidden="true"></div>
     <canvas id="rush-canvas" aria-hidden="true"></canvas>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+    <div class="arena-flash" id="arena-flash" aria-hidden="true"></div>
   </div>
   <div class="party-strip" id="party-strip"></div>
   <div class="battle-panel" id="battle-panel" data-mode="main">
@@ -2882,7 +2979,9 @@ html[data-force-landscape] .tc-hud-lbl { display: inline; }
     <button type="button" class="orient-btn" data-orient-toggle aria-label="화면 방향 전환" aria-pressed="true">🔄 가로</button>
   </div>
   <div class="dex-body">
+    <div class="dex-progress" id="dex-progress"></div>
     <div class="filter-row" id="dex-filters"></div>
+    <div class="filter-row dex-f2" id="dex-filters2"></div>
     <div class="dex-grid-wrap"><div class="dex-grid" id="dex-grid"></div></div>
   </div>
 </section>
@@ -3701,7 +3800,9 @@ const EVOLUTIONS = {
 };
 const ARROW_REQUIRED_IDS = ['gold_experience', 'silver_chariot'];
 const BABY_REQUIRED_IDS = ['whitesnake'];
-const SPECIAL_DROP_RATE = 0.04; // 4% per eligible reward screen for BOTH rare evolution items
+const ARROW_DROP_RATE = 0.018;   // v16: 레퀴엠 화살 — 보상 화면당 1.8% (기존 4%)
+const BABY_DROP_RATE = 0.015;    // v16: 녹색 아기 — 보상 화면당 1.5% (기존 4%)
+const SPECIAL_DROP_RATE = ARROW_DROP_RATE; // (구 코드 호환용 별칭)
 
 /* ---------- Rare canonical evolution items (Reward Picker specials) ---------- */
 const SPECIAL_REWARDS = {
@@ -3721,8 +3822,8 @@ const SPECIAL_REWARDS = {
     desc: '천국으로 가는 진화 아이템! 더 월드 → 더 월드 오버 헤븐, C-MOON → 메이드 인 헤븐',
   },
 };
-const DIARY_DROP_RATE = 0.03;      // 다른 바이옴에서 디오의 일기 등장 확률 (v10: 3%)
-const DIARY_HEAVEN_RATE = 0.08;    // 천국의 계단 바이옴 확률 (v10: 8% · 첫 보상 확정 로직 제거)
+const DIARY_DROP_RATE = 0.010;     // v16: 다른 바이옴 디오의 일기 확률 (v10: 3% → 1.0%)
+const DIARY_HEAVEN_RATE = 0.035;   // v16: 천국의 계단 확률 (v10: 8% → 3.5% · 첫 보상 확정 로직 없음)
 const EVO_MIN_WILD = {
   star_platinum_tw: 34, silver_chariot_requiem: 22, echoes_act1: 4, echoes_act2: 8, echoes_act3: 14,
   gold_experience_requiem: 44, c_moon: 16, made_in_heaven: 40, tusk_act2: 14, tusk_act3: 22, tusk_act4: 34, the_world_oh: 46,
@@ -3838,10 +3939,10 @@ const REWARD_POOL = [
   { key: 'relic_def',    w: 7,  tier: 'SR',  icon: '💎', name: RELICS.relic_def.name,    desc: RELICS.relic_def.desc,    relic: 'relic_def' },
   { key: 'relic_crit',   w: 6,  tier: 'SR',  icon: '🎯', name: RELICS.relic_crit.name,   desc: RELICS.relic_crit.desc,   relic: 'relic_crit' },
   { key: 'relic_spd',    w: 6,  tier: 'SR',  icon: '💨', name: RELICS.relic_spd.name,    desc: RELICS.relic_spd.desc,    relic: 'relic_spd' },
-  { key: 'relic_shield', w: 5,  tier: 'SSR', icon: '🛡️', name: RELICS.relic_shield.name, desc: RELICS.relic_shield.desc, relic: 'relic_shield' },
+  { key: 'relic_shield', w: 4,  tier: 'SSR', icon: '🛡️', name: RELICS.relic_shield.name, desc: RELICS.relic_shield.desc, relic: 'relic_shield' },
   { key: 'relic_hp',     w: 5,  tier: 'SR',  icon: '❤️', name: RELICS.relic_hp.name,     desc: RELICS.relic_hp.desc,     relic: 'relic_hp' },
-  { key: 'ticket', w: 5,  tier: 'SR',  icon: '💿', name: '💿 화이트스네이크 DISC +1', desc: 'DISC 뽑기 1회분 · 영구 보관' },
-  { key: 'shard',  w: 3,  tier: 'UR',  icon: '🏹', name: '레퀴엠 화살 파편',      desc: '활성 스탠드 랭크 +1 (HP·ATK·DEF +10%, 최대 3)' },
+  { key: 'ticket', w: 4,  tier: 'SR',  icon: '💿', name: '💿 화이트스네이크 DISC +1', desc: 'DISC 뽑기 1회분 · 영구 보관' },
+  { key: 'shard',  w: 2,  tier: 'UR',  icon: '🏹', name: '레퀴엠 화살 파편',      desc: '활성 스탠드 랭크 +1 (HP·ATK·DEF +10%, 최대 3)' },
 ];
 
 /* ---------- Gacha odds (exact 256-fraction PokeRogue style) ---------- */
@@ -4791,7 +4892,7 @@ const SFX = (() => {
       tone(70, 0.34, 'square', 0.08, 30, f + 0.01);
       noise(0.16, 0.12, 2600, f + 0.02);
     },
-    weak() { tone(660, 0.08, 'square', 0.07, 990); },
+    weak() { noise(0.1, 0.16, 1900); tone(660, 0.08, 'square', 0.075, 990); chord([784, 988, 1318], 0.032, 0.14, 'triangle', 0.055); },
     resist() { tone(220, 0.1, 'triangle', 0.07, 160); },
     heal() { chord([523, 659, 784, 1046], 0.06, 0.16, 'sine', 0.07); },
     buff() { chord([440, 554, 659], 0.05, 0.14, 'triangle', 0.06); },
@@ -4853,6 +4954,15 @@ const SFX = (() => {
       chord([523, 659, 784, 1046, 1318, 1568], 0.07, 0.6, 'square', 0.075);
       chord([262, 330, 392, 523, 659], 0.085, 0.85, 'triangle', 0.07);
     },
+    typeHit(type, level) {
+      const b = { POWER: [96, 'sawtooth', 700], REMOTE: [520, 'square', 1800], TRICK: [660, 'triangle', 1300], TIME: [880, 'sine', 2400], LIFE: [420, 'triangle', 900] }[type] || [120, 'sine', 900];
+      const lv = level || 0;
+      noise(0.07 + (lv ? 0.04 : 0), 0.1 + (lv ? 0.06 : 0), b[2], 0);
+      tone(b[0] * (lv === 2 ? 1.5 : 1), 0.07, b[1], 0.06 * (lv === 2 ? 1.35 : lv === 1 ? 1.18 : 1), b[0] * 0.55);
+      if (lv >= 1) tone(b[0] * 2.1, 0.1, 'square', 0.045, b[0] * 1.2, 0.035);
+    },
+    hitstop() { tone(70, 0.09, 'sine', 0.1, 40); },
+    biome() { chord([523, 659, 784], 0.07, 0.24, 'sine', 0.055); tone(1046, 0.22, 'triangle', 0.04, null, 0.14); },
   };
 })();
 
@@ -4945,7 +5055,10 @@ function loadState() {
   S.starterView = S.starterPick;
   S.starterUserCleared = false;
   const run = LS.getJSON(KEY.run, null);
-  if (run && run.party && run.party.length && run.wave >= 1) S.run = run; else S.run = null;
+  if (run && run.party && run.party.length && run.wave >= 1) {
+    run.stats = Object.assign({ kills: Math.max(0, run.wave - 1), captures: 0, ticketsEarned: 0, startBest: null }, run.stats || {});
+    S.run = run;
+  } else S.run = null;
   S.tickets = Math.max(0, S.tickets);
 }
 function saveTickets() { LS.set(KEY.tickets, String(S.tickets)); }
@@ -5721,6 +5834,7 @@ function startNewRun(starterId, subId) {
     party,
     bag: { soda: 2, apple: 1, ppaid: 1, disc: 2 },
     relics: [], startedAt: Date.now(),
+    stats: { kills: 0, captures: 0, ticketsEarned: 0, startBest: S.bestWave },
   };
   saveRun();
   S.speed = 1;
@@ -5760,6 +5874,7 @@ function beginWave(wave) {
     _allyArtKey = ''; _foeArtKey = ''; S._allyAtk = false;
     // clean visuals
     $('dmg-layer').innerHTML = '';
+    if (typeof BattleFx !== 'undefined') BattleFx.clear();
     $('arena-msg').className = 'arena-msg';
     $('cutin').className = ''; $('cutin').innerHTML = '';
     $('timestop-fx').className = ''; $('app').classList.remove('timestop'); const _zf = $('zahando-fx'); if (_zf) { _zf.className = ''; _zf.innerHTML = ''; } const _rf = $('rush-fx'); if (_rf) _rf.innerHTML = ''; if (typeof zhRushCancel === 'function') zhRushCancel();
@@ -5944,7 +6059,10 @@ function renderTabBody() {
   if (S.tab === 'main') { body.innerHTML = ''; return; }
   if (S.tab === 'moves') {
     const ally = allyEnt(); const ast = ally.stand; const est = S.enemy.stand;
-    body.innerHTML = subHeadHTML(`⚔️ ${esc(ast.name)} — 기술 선택`) + `<div class="moves-grid">${ast.moves.map((mv, i) => moveBtnHTML(mv, i, ally.member, ally, est)).join('')}</div>`;
+    const allZero = ally.member.pp.every(v => v <= 0);
+    body.innerHTML = subHeadHTML(`⚔️ ${esc(ast.name)} — 기술 선택`) + (allZero
+      ? `<div class="pp-zero-note">기술의 PP가 모두 떨어졌다! <b>필사적인 일격</b>으로 반격한다 (위력 40 · 반동 25%).</div><div class="moves-grid"><button class="move-btn type-POWER struggle-btn" data-struggle="1" ${S.busy ? 'disabled' : ''}><div class="mv-top"><span class="mv-name">필사적인 일격</span><span class="mv-pp pp-zero">PP 0</span></div><div class="mv-meta"><span class="type-chip" style="background:${TYPES.POWER.grad}">💪 파워</span><span class="mv-pow">위력 40</span><span class="mv-eff weak">필사 ✦</span></div></button></div>`
+      : `<div class="moves-grid">${ast.moves.map((mv, i) => moveBtnHTML(mv, i, ally.member, ally, est)).join('')}</div>`);
   } else if (S.tab === 'switch') {
     const rows = S.run.party.map((m, i) => {
       const st = STAND_BY_ID[m.id]; const pct = Math.round(Math.max(0, m.hp) / m.maxHp * 100);
@@ -6046,6 +6164,7 @@ function updateBattleUI() {
   $('hud-wave').textContent = S.wave > 50 ? `WAVE ${S.wave} · ENDLESS` : `WAVE ${S.wave}`;
   $('hud-boss').classList.toggle('hidden', !S.isBoss);
   $('hud-arena').textContent = S.arena.name;
+  renderBiomeFx(S.arena.key);
   const arenaBg = $('arena-bg');
   const bgUrl = `url('${S.arena.img}')`;
   if (arenaBg.dataset.url !== bgUrl) { arenaBg.dataset.url = bgUrl; arenaBg.style.backgroundImage = bgUrl; arenaBg.style.backgroundPosition = S.arena.pos || 'center 42%'; }
@@ -6091,6 +6210,7 @@ function showBiomeToast(arena) {
   const el = $('biome-toast'); if (!el || !arena) return;
   el.innerHTML = `<span class="bt-ico">${arena.icon || '🗺️'}</span><span>${esc(arena.name)}</span><span class="bt-sub">NEW BIOME</span>`;
   el.classList.add('show');
+  try { SFX.biome(); } catch (e) {}
   clearTimeout(_biomeToastTimer);
   _biomeToastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
@@ -7460,6 +7580,7 @@ async function performAttack(att, def, move, opts) {
   updateBattleUI();
   if (!opts.silent) lunge(att.side);
   await wait(150 / speed);
+  if (isStatus) { BattleFx.statusPulse(move, att.side, def.side); SFX.typeHit(move.type, 0); }
 
   // ---- accuracy / dodge / epitaph (damaging moves only) ----
   if (!isStatus) {
@@ -7508,19 +7629,21 @@ async function performAttack(att, def, move, opts) {
     if (isStatus) { hitCount = 1; break; }
     if (hits > 1 && !opts.isCounter) await rushHitFx(att, def, h, hits, move);
     const r = computeDamage(att, def, move);
+    BattleFx.impact(def.side, { crit: r.crit, eff: r.eff, type: move.type, multi: hits > 1, attackerSide: att.side });
     await hurtEntity(def, r.dmg, r.eff, r.crit);
     total += r.dmg; lastEff = r.eff; anyCrit = anyCrit || r.crit; hitCount++;
     if (att.side === 'p') def.firstHitUsed = true;
-    if (r.crit) SFX.crit();
-    else if (hits > 1) SFX.rushHit(h);
-    else if (r.eff === 1.5) SFX.weak();
-    else if (r.eff === 0.7) SFX.resist();
-    else SFX.hit();
+    if (r.crit) { SFX.crit(); SFX.typeHit(move.type, 2); }
+    else if (hits > 1) { SFX.rushHit(h); if (r.eff === 1.5) SFX.weak(); }
+    else if (r.eff === 1.5) { SFX.weak(); SFX.typeHit(move.type, 1); }
+    else if (r.eff === 0.7) { SFX.resist(); SFX.typeHit(move.type, 0); }
+    else { SFX.hit(); SFX.typeHit(move.type, 0); }
+    v16HitFeel(r, hits > 1);
     if (r.eff === 1.5) popZone('약점! ×1.5', '#7df2ff');
     else if (r.eff === 0.7) popZone('반감... ×0.7', '#c9b5e8');
     if (r.crit) popZone('CRITICAL!!', '#ffe33a');
     shakeArena(r.crit || hits > 1);
-    await wait((hits > 1 ? 105 : 200) / speed);
+    await wait((hits > 1 ? 105 : 200) / speed + v16StopMs(r, hits > 1));
     await handleZeroHp(def);
   }
   if (hitCount === 0) return { missed: true };
@@ -7686,7 +7809,15 @@ async function resolveRound(pAction) {
       }
       if (ally.skip > 0) { ally.skip--; floatMsg(ally.skip > 0 ? `시간 정지 중… 움직일 수 없다! (남은 ${ally.skip}턴)` : '시간이 다시 흐르기 시작했다!', 650); updateBattleUI(); await wait(380 / S.speed); continue; }
       if (act.kind === 'move') {
-        if (ally.pp[act.idx] <= 0) continue;
+        if (ally.pp[act.idx] <= 0) {
+          if (ally.member.pp.every(v => v <= 0)) {
+            floatMsg(`${ally.stand.name}은(는) PP가 모두 떨어졌다! 필사적인 일격!`, 750);
+            SFX.error();
+            await performAttack(ally, enemyEnt(), STRUGGLE_MOVE);
+            if (S.enemy.hp <= 0) break;
+          }
+          continue;
+        }
         ally.pp[act.idx]--;
         updateBattleUI();
         await performAttack(allyEnt(), enemyEnt(), act.move);
@@ -7854,6 +7985,7 @@ async function attemptRecruit() {
     const avg = S.run.party.reduce((a, m) => a + m.level, 0) / S.run.party.length;
     const nm = makeMember(enemy.id, { level: Math.max(1, Math.round(avg)) });
     S.run.party.push(nm);
+    if (S.run.stats) S.run.stats.captures = (S.run.stats.captures || 0) + 1;
     updateBattleUI();
     return true;
   }
@@ -7908,8 +8040,8 @@ function simulateSpecials(ids, n, wave) {
   const out = { arrow: 0, baby: 0, diary: 0, n: n || 0 };
   for (let i = 0; i < n; i++) {
     const e = rewardSpecialEligibility(ids);
-    if (e.arrow && Math.random() < SPECIAL_DROP_RATE) out.arrow++;
-    if (e.baby && Math.random() < SPECIAL_DROP_RATE) out.baby++;
+    if (e.arrow && Math.random() < ARROW_DROP_RATE) out.arrow++;
+    if (e.baby && Math.random() < BABY_DROP_RATE) out.baby++;
     if (e.diary && Math.random() < diaryDropRate(wave)) out.diary++;
   }
   return out;
@@ -7917,8 +8049,8 @@ function simulateSpecials(ids, n, wave) {
 function rollRewardSpecials(forceKey) {
   const elig = rewardSpecialEligibility();
   const out = [];
-  if (elig.arrow && (forceKey === 'requiem_arrow' || Math.random() < SPECIAL_DROP_RATE)) out.push(SPECIAL_REWARDS.requiem_arrow);
-  if (elig.baby && (forceKey === 'green_baby' || Math.random() < SPECIAL_DROP_RATE)) out.push(SPECIAL_REWARDS.green_baby);
+  if (elig.arrow && (forceKey === 'requiem_arrow' || Math.random() < ARROW_DROP_RATE)) out.push(SPECIAL_REWARDS.requiem_arrow);
+  if (elig.baby && (forceKey === 'green_baby' || Math.random() < BABY_DROP_RATE)) out.push(SPECIAL_REWARDS.green_baby);
   if (elig.diary) {
     // v10: 천국의 계단 첫 보상 확정(100%) 로직 제거 — 어느 바이옴이든 확률 룰만 적용 (천국의 계단 8% / 그 외 3%)
     if (forceKey === 'dio_diary' || Math.random() < diaryDropRate()) out.push(SPECIAL_REWARDS.dio_diary);
@@ -8140,9 +8272,10 @@ async function onEnemyDefeated() {
   const wave = S.wave;
   const boss = isBossWave(wave);
   if (wave > S.bestWave) { S.bestWave = wave; saveBest(); }
+  if (S.run && S.run.stats) S.run.stats.kills = (S.run.stats.kills || 0) + 1;
   let bossTicket = false;
   // v10: wave 50(최종 보스 = 런 클리어)은 승리 화면에서 '클리어 보상 +1장'을 지급하므로 여기서 중복 지급하지 않는다 (보스 웨이브 5~45 · ENDLESS 보스는 그대로 +1)
-  if (boss && wave !== 50) { S.tickets += 1; saveTickets(); bossTicket = true; }
+  if (boss && wave !== 50) { S.tickets += 1; saveTickets(); bossTicket = true; if (S.run && S.run.stats) S.run.stats.ticketsEarned = (S.run.stats.ticketsEarned || 0) + 1; }
   grantXP();
   await runEvolutionChecks('level');
   $('foe-unit').classList.add('fainted');
@@ -8164,9 +8297,10 @@ async function onRecruitSuccess() {
   const wave = S.wave;
   const boss = isBossWave(wave);
   if (wave > S.bestWave) { S.bestWave = wave; saveBest(); }
+  if (S.run && S.run.stats) S.run.stats.kills = (S.run.stats.kills || 0) + 1;
   let bossTicket = false;
   // v10: wave 50(최종 보스 = 런 클리어)은 승리 화면에서 '클리어 보상 +1장'을 지급하므로 여기서 중복 지급하지 않는다 (보스 웨이브 5~45 · ENDLESS 보스는 그대로 +1)
-  if (boss && wave !== 50) { S.tickets += 1; saveTickets(); bossTicket = true; }
+  if (boss && wave !== 50) { S.tickets += 1; saveTickets(); bossTicket = true; if (S.run && S.run.stats) S.run.stats.ticketsEarned = (S.run.stats.ticketsEarned || 0) + 1; }
   grantXP();
   await runEvolutionChecks('level');
   $('foe-unit').classList.add('fainted');
@@ -8237,6 +8371,7 @@ function grantClearTicket() {
   if (!S.run || S.run.clearTicketPaid) return false;
   S.run.clearTicketPaid = true;
   S.tickets += 1;
+  if (S.run.stats) S.run.stats.ticketsEarned = (S.run.stats.ticketsEarned || 0) + 1;
   saveTickets();
   saveRun();
   return true;
@@ -9403,6 +9538,443 @@ function toggleTypeChart() { if (isTypeChartOpen()) closeTypeChart(); else openT
 })();
 
 /* ============================================================
+   v16 — 전투 손맛(경량 Canvas FX) · 바이옴 입자 · 상태칩 · 기술 상성/PP · 도감 · 결과 요약
+   ============================================================ */
+const STRUGGLE_MOVE = {
+  name: '필사적인 일격', type: 'POWER', power: 40, acc: 100, pp: 0,
+  desc: 'PP가 모두 떨어지면 필사적으로 반격한다 (반동 25%)',
+  fx: [{ k: 'recoil', pct: 25 }],
+};
+const V16_TYPE_FX = {
+  POWER:  { c: ['#ffe0c2', '#ff7a3d', '#c21f0e'] },
+  REMOTE: { c: ['#d6f0ff', '#4fb0ff', '#1257c9'] },
+  TRICK:  { c: ['#f2dcff', '#cf7bff', '#7a1fc9'] },
+  TIME:   { c: ['#fff4b8', '#ffd23a', '#c48a00'] },
+  LIFE:   { c: ['#d4ffe4', '#52e684', '#0f9e4c'] },
+};
+const BattleFx = (() => {
+  let el = null, ctx = null, W = 0, H = 0, dpr = 1, raf = 0;
+  let parts = [], rings = [], tracers = [];
+  function ensure() {
+    const arena = $('battle-arena'); el = $('fx-canvas');
+    if (!arena || !el) return false;
+    const w = Math.max(1, arena.clientWidth), h = Math.max(1, arena.clientHeight);
+    let d = Math.min(window.devicePixelRatio || 1, 1.5);
+    const MAX_PIX = 340000;
+    if (w * h * d * d > MAX_PIX) d = Math.max(0.75, Math.sqrt(MAX_PIX / (w * h)));
+    const bw = Math.round(w * d), bh = Math.round(h * d);
+    if (el.width !== bw || el.height !== bh) { el.width = bw; el.height = bh; }
+    W = w; H = h; dpr = d;
+    if (!ctx) ctx = el.getContext('2d', { alpha: true });
+    return true;
+  }
+  function pos(side) { return side === 'e' ? { x: W * 0.72, y: H * 0.40 } : { x: W * 0.29, y: H * 0.66 }; }
+  function busy() { return parts.length + rings.length + tracers.length > 0; }
+  function kick() { if (!raf && busy()) raf = requestAnimationFrame(frame); }
+  function frame(now) {
+    raf = 0;
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    tracers = tracers.filter(tr => {
+      const k = (now - tr.t0) / tr.dur; if (k >= 1) return false; if (k < 0) return true;
+      const a = pos(tr.from), b = pos(tr.to);
+      const head = Math.min(1, k * 2.2), tail = Math.max(0, head - 0.42);
+      const x1 = a.x + (b.x - a.x) * tail, y1 = a.y + (b.y - a.y) * tail;
+      const x2 = a.x + (b.x - a.x) * head, y2 = a.y + (b.y - a.y) * head;
+      const g = ctx.createLinearGradient(x1, y1, x2, y2);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, tr.c[0]);
+      ctx.strokeStyle = g; ctx.lineWidth = tr.w * (1 - k * 0.4); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      return true;
+    });
+    rings = rings.filter(r => {
+      const k = (now - r.t0) / r.dur; if (k >= 1) return false; if (k < 0) return true;
+      const e = 1 - Math.pow(1 - k, 3);
+      const rad = r.r0 + (r.r1 - r.r0) * e;
+      ctx.globalAlpha = Math.max(0, 1 - k) * r.a;
+      ctx.strokeStyle = r.color; ctx.lineWidth = Math.max(1, r.w * (1 - k * 0.7));
+      ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke();
+      if (r.star) {
+        ctx.lineWidth = Math.max(1, r.w * 0.85 * (1 - k));
+        for (let i = 0; i < r.star; i++) {
+          const an = (i / r.star) * Math.PI * 2 + k * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(r.x + Math.cos(an) * rad * 0.68, r.y + Math.sin(an) * rad * 0.68);
+          ctx.lineTo(r.x + Math.cos(an) * rad * 1.22, r.y + Math.sin(an) * rad * 1.22);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+      return true;
+    });
+    parts = parts.filter(p => {
+      const age = now - p.t0; if (age >= p.life) return false; if (age < 0) return true;
+      const k = age / p.life;
+      const x = p.x + p.vx * age * 0.001, y = p.y + p.vy * age * 0.001 + p.g * age * age * 0.0000014;
+      ctx.globalAlpha = Math.max(0, 1 - k) * p.a;
+      ctx.fillStyle = p.color;
+      if (p.shape === 'leaf') {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + age * 0.004);
+        ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.7, p.r * 0.72, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0.4, p.r * (1 - k * 0.55)), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return true;
+    });
+    if (busy()) raf = requestAnimationFrame(frame);
+    else ctx.clearRect(0, 0, W, H);
+  }
+  function impact(side, o) {
+    o = o || {};
+    if (!ensure()) return false;
+    const type = o.type || 'POWER', c = (V16_TYPE_FX[type] || V16_TYPE_FX.POWER).c;
+    const p = pos(side), t = performance.now();
+    const crit = !!o.crit, weak = o.eff === 1.5, resist = o.eff === 0.7, multi = !!o.multi;
+    const big = crit || weak;
+    if (!multi || big) {
+      rings.push({ x: p.x, y: p.y, r0: big ? 8 : 5, r1: big ? 88 : (resist ? 34 : 54), dur: big ? 320 : 240, w: big ? 5 : 3, color: c[0], t0: t, a: resist ? 0.55 : (big ? 1 : 0.85), star: crit ? 10 : (type === 'POWER' ? 7 : 0) });
+      if (big) rings.push({ x: p.x, y: p.y, r0: 4, r1: crit ? 122 : 94, dur: 430, w: 2.5, color: c[1], t0: t + 28, a: 0.8, star: 0 });
+      if (type === 'TIME') rings.push({ x: p.x, y: p.y, r0: 14, r1: big ? 100 : 70, dur: 460, w: 2, color: c[1], t0: t + 12, a: 0.65, star: 12 });
+    }
+    const n = multi ? 2 : (big ? 14 : 8);
+    for (let i = 0; i < n; i++) {
+      const an = Math.random() * Math.PI * 2, sp = (big ? 0.18 : 0.11) + Math.random() * (big ? 0.24 : 0.15);
+      const b = { x: p.x, y: p.y, t0: t, life: 240 + Math.random() * 280, a: 0.95, shape: 'dot', rot: 0,
+                  g: type === 'LIFE' ? -160 : (type === 'TRICK' ? 40 : (type === 'TIME' ? 0 : 260)) };
+      if (type === 'POWER') parts.push(Object.assign(b, { vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, r: 2.2 + Math.random() * 2.4, color: i % 2 ? c[0] : c[1] }));
+      else if (type === 'REMOTE') parts.push(Object.assign(b, { vx: Math.cos(an) * sp * 1.55, vy: Math.sin(an) * sp * 1.55, r: 1.6 + Math.random() * 1.8, color: i % 2 ? c[0] : c[1], life: 190 + Math.random() * 170 }));
+      else if (type === 'TRICK') parts.push(Object.assign(b, { vx: Math.cos(an) * sp * 0.7, vy: Math.sin(an) * sp * 0.7, r: 2 + Math.random() * 2.2, color: i % 2 ? c[1] : c[0] }));
+      else if (type === 'TIME') parts.push(Object.assign(b, { vx: Math.cos(an) * sp * 0.45, vy: Math.sin(an) * sp * 0.45 - 0.04, r: 2 + Math.random() * 2, color: i % 2 ? c[1] : c[0] }));
+      else parts.push(Object.assign(b, { vx: Math.cos(an) * sp * 0.8, vy: -0.03 - Math.random() * 0.08, r: 2.4 + Math.random() * 2, color: i % 2 ? c[1] : c[0], shape: 'leaf', rot: Math.random() * 6 }));
+    }
+    if (type === 'REMOTE') tracers.push({ from: o.attackerSide || (side === 'e' ? 'p' : 'e'), to: side, t0: t, dur: 170, c, w: big ? 8 : 5 });
+    kick();
+    return true;
+  }
+  function statusPulse(move, attSide, defSide) {
+    move = move || {};
+    const selfFx = (move.fx || []).some(f => f.k === 'buff' || f.k === 'heal' || f.k === 'shield' || f.k === 'reflect' || f.k === 'epitaph' || f.k === 'cleanse');
+    const side = selfFx ? attSide : defSide;
+    if (!ensure()) return false;
+    const c = (V16_TYPE_FX[move.type] || V16_TYPE_FX.POWER).c;
+    const p = pos(side), t = performance.now();
+    rings.push({ x: p.x, y: p.y, r0: 62, r1: 22, dur: 300, w: 2.5, color: c[1], t0: t, a: 0.75, star: 0 });
+    for (let i = 0; i < 5; i++) {
+      const an = Math.random() * Math.PI * 2;
+      parts.push({ x: p.x, y: p.y, t0: t, life: 300 + Math.random() * 160, a: 0.85, shape: 'dot', rot: 0, g: -60, vx: Math.cos(an) * 0.03, vy: -0.05 - Math.random() * 0.04, r: 1.8 + Math.random() * 1.6, color: i % 2 ? c[0] : c[1] });
+    }
+    kick();
+    return true;
+  }
+  function clear() {
+    parts = []; rings = []; tracers = [];
+    if (raf) { try { cancelAnimationFrame(raf); } catch (e) {} raf = 0; }
+    if (ctx && el) { try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, el.width, el.height); } catch (e) {} }
+  }
+  function count() { return { parts: parts.length, rings: rings.length, tracers: tracers.length, raf: !!raf, active: busy(), w: W, h: H, dpr }; }
+  return { impact, statusPulse, clear, count, ensure, pos };
+})();
+function v16Flash(kind) {
+  const f = $('arena-flash'); if (!f) return;
+  f.className = 'arena-flash'; void f.offsetWidth;
+  if (kind) { f.classList.add(kind); setTimeout(() => { if (f && f.classList.contains(kind)) f.className = 'arena-flash'; }, 260); }
+}
+function v16StopMs(r, multi) {
+  if (multi) return 0;
+  if (r.crit) return 90;
+  if (r.eff === 1.5) return 55;
+  return 0;
+}
+function v16HitFeel(r, multi) {
+  if (multi) return;
+  const kind = r.crit ? 'crit' : (r.eff === 1.5 ? 'weak' : '');
+  if (!kind) return;
+  v16Flash(kind);
+  try { SFX.hitstop(); } catch (e) {}
+}
+
+/* ---- 바이옴 입자 (바이옴마다 다른 종류 · transform/opacity 전용 · DPR 안 씀) ---- */
+const BIOME_FX_CONF = {
+  morioh:  { n: 12, x: [2, 98], y: [-8, 26], size: [6, 12], dur: [7, 13], dx: [-75, -25], dy: [280, 420], dr: [200, 380] },
+  venice:  { n: 14, x: [4, 96], y: [42, 96], size: [3, 6], dur: [2.8, 6], dx: [-8, 8] },
+  dolphin: { n: 12, x: [3, 97], y: [58, 98], size: [4, 9], dur: [4.5, 8.5], dx: [-18, 18] },
+  cairo:   { n: 12, x: [0, 100], y: [25, 95], size: [2, 5], dur: [7, 13], dx: [-80, -50], dx1: [50, 80] },
+  heaven:  { n: 14, x: [3, 97], y: [30, 98], size: [3, 7], dur: [4.5, 9], dx: [-16, 16] },
+};
+let _biomeFxKey = '';
+function renderBiomeFx(key) {
+  const host = $('biome-fx'); if (!host) return;
+  const k = key || 'morioh';
+  if (k === _biomeFxKey && host.children.length) return;
+  _biomeFxKey = k;
+  host.dataset.biome = k;
+  host.innerHTML = '';
+  const c = BIOME_FX_CONF[k]; if (!c) return;
+  const rr = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < c.n; i++) {
+    const sp = document.createElement('i');
+    sp.style.left = rr(c.x).toFixed(1) + '%';
+    sp.style.top = rr(c.y).toFixed(1) + '%';
+    const sz = Math.round(rr(c.size));
+    sp.style.width = sz + 'px'; sp.style.height = sz + 'px';
+    sp.style.setProperty('--d', rr(c.dur).toFixed(2) + 's');
+    sp.style.setProperty('--dl', (-Math.random() * c.dur[1]).toFixed(2) + 's');
+    if (c.dx) sp.style.setProperty('--dx', Math.round(rr(c.dx)) + 'px');
+    if (c.dy) sp.style.setProperty('--dy', Math.round(rr(c.dy)) + 'px');
+    if (c.dr) sp.style.setProperty('--dr', Math.round(rr(c.dr)) + 'deg');
+    if (c.dx1) { sp.style.setProperty('--dx0', Math.round(rr(c.dx)) + 'px'); sp.style.setProperty('--dx1', Math.round(rr(c.dx1)) + 'px'); }
+    frag.appendChild(sp);
+  }
+  host.appendChild(frag);
+}
+
+/* ---- 상태이상·스탯 칩 (▲▼ 직관 표기) ---- */
+function statusChips(ent) {
+  let out = '';
+  const st = ent.st || {};
+  ['atk', 'def', 'spd', 'crit'].forEach(k => {
+    const v = st[k] || 0; if (!v) return;
+    const lbl = k === 'crit' ? 'CRIT' : k.toUpperCase();
+    out += v > 0 ? `<span class="st-chip good">${lbl} ▲${v}</span>` : `<span class="st-chip bad">${lbl} ▼${Math.abs(v)}</span>`;
+  });
+  if (ent.shield > 0) out += `<span class="st-chip good">🛡 ${Math.round(ent.shield)}</span>`;
+  if (ent.reflect > 0) out += `<span class="st-chip good">🪞 반사</span>`;
+  if (ent.epitaph) out += `<span class="st-chip good">👁 에피타프</span>`;
+  if (ent.skip > 0) out += `<span class="st-chip bad">⏸ 정지 ${ent.skip}턴</span>`;
+  (ent.dots || []).forEach(d => { out += `<span class="st-chip bad">${DOT_LABEL[d.kind] || '☠'} ${d.turns}턴</span>`; });
+  return out;
+}
+
+/* ---- 기술 버튼: 상성 뱃지(1.5×/0.7×/1.0×) + PP 색상 ---- */
+function moveBtnHTML(mv, i, member, ally, est) {
+  const T = TYPES[mv.type];
+  const pp = member.pp[i]; const maxPp = mv.pp;
+  let effTxt = '', effCls = '';
+  if (mv.power > 0) {
+    const eff = typeEff(mv.type, est.type);
+    if (eff === 1.5) { effTxt = '약점 1.5× ▲'; effCls = 'weak'; }
+    else if (eff === 0.7) { effTxt = '반감 0.7× ▼'; effCls = 'resist'; }
+    else { effTxt = '보통 1.0×'; effCls = 'even'; }
+  }
+  const ppCls = pp <= 0 ? 'pp-zero' : (pp <= maxPp * 0.25 ? 'pp-low low' : (pp <= maxPp * 0.5 ? 'pp-mid' : ''));
+  const dis = S.busy || pp <= 0 ? 'disabled' : '';
+  return `<button class="move-btn type-${mv.type}${pp <= 0 ? ' pp-empty' : ''}" data-move="${i}" ${dis}>
+    <div class="mv-top"><span class="mv-name" ${mv.name.length > 9 ? 'style="font-size:11px"' : ''}>${esc(mv.name)}</span><span class="mv-pp ${ppCls}">PP ${pp}/${maxPp}</span></div>
+    <div class="mv-meta">
+      <span class="type-chip" style="background:${T.grad}">${T.icon} ${T.ko}</span>
+      <span class="mv-pow">${mv.power > 0 ? `위력 ${mv.power}${mv.hits > 1 ? '×' + mv.hits : ''}` : '변화'}</span>
+      ${effTxt ? `<span class="mv-eff ${effCls}">${effTxt}</span>` : ''}
+    </div>
+  </button>`;
+}
+
+/* ---- 도감: 수집률 바 · 타입/등급 필터 · 상세 진화체인/상성 ---- */
+function renderDexFilters2() {
+  const row = $('dex-filters2'); if (!row) return;
+  const curT = S.dexType || 'all', curR = S.dexRarity || 'all';
+  let h = `<button class="fchip ${curT === 'all' ? 'active' : ''}" data-dtype="all">속성 전체</button>`;
+  TYPE_ORDER.forEach(k => { const T = TYPES[k]; h += `<button class="fchip ${curT === k ? 'active' : ''}" data-dtype="${k}">${T.icon} ${T.ko}</button>`; });
+  h += '<span class="fsep" aria-hidden="true"></span>';
+  h += `<button class="fchip ${curR === 'all' ? 'active' : ''}" data-drar="all">등급 전체</button>`;
+  RARITY_ORDER.forEach(k => { h += `<button class="fchip ${curR === k ? 'active' : ''}" data-drar="${k}">${k}</button>`; });
+  row.innerHTML = h;
+  row.querySelectorAll('[data-dtype]').forEach(b => b.addEventListener('click', () => { SFX.tab(); S.dexType = b.dataset.dtype; renderDex(); }));
+  row.querySelectorAll('[data-drar]').forEach(b => b.addEventListener('click', () => { SFX.tab(); S.dexRarity = b.dataset.drar; renderDex(); }));
+}
+function dexMatchupHTML(s) {
+  const T = TYPES[s.type], strong = TYPES[T.strong], weak = TYPES[T.weak];
+  return `<div class="dm-matchup" id="dm-matchup">
+    <div class="dm-mm"><span class="tc-badge" style="background:${T.grad}">${T.icon} ${T.ko}</span>→<span class="tc-badge" style="background:${strong.grad}">${strong.icon} ${strong.ko}</span><b style="color:#8dffb5">1.5× ▲</b></div>
+    <div class="dm-mm"><span class="tc-badge" style="background:${T.grad}">${T.icon} ${T.ko}</span>←<span class="tc-badge" style="background:${weak.grad}">${weak.icon} ${weak.ko}</span><b style="color:#ff9fb0">0.7× ▼</b></div>
+  </div>`;
+}
+function dexChainHTML(s) {
+  if (!s.chain || s.chain.length < 2) return '';
+  const nodes = s.chain.map(id => {
+    const cs = STAND_BY_ID[id]; const owned = cs ? isStandSeen(cs) : false; const cur = id === s.id;
+    return `<div class="dm-chain-node ${cur ? 'cur' : ''} ${owned ? '' : 'locked'}">
+      <div class="dm-chain-art">${owned ? standPortraitHTML(cs, '') : `<img class="is-crest" src="${getCrestURL(cs)}" alt="???">`}</div>
+      <span>${owned ? esc(cs.name) : '???'}</span>
+    </div>`;
+  }).join('<span class="dm-chain-arrow" aria-hidden="true">→</span>');
+  const next = s.evo ? STAND_BY_ID[s.evo.to] : null;
+  return `<div class="evo-box dm-chain-box">
+    <div class="evo-title">🧬 진화 체인 <small>${s.stage} / ${s.stageMax}단계</small></div>
+    <div class="dm-chain" id="dm-chain">${nodes}</div>
+    <div class="evo-req">${next ? `다음 진화 → <b>${esc(next.name)}</b> · ${evoRequirementText(s.id)}` : '✦ 최종 진화형'}</div>
+  </div>`;
+}
+function renderDex() {
+  renderFilterRow('dex-filters', S.dexPart, k => { S.dexPart = k; renderDex(); });
+  renderDexFilters2();
+  const all = STANDS;
+  const seenCount = all.filter(isStandSeen).length;
+  const pct = Math.round(seenCount / all.length * 100);
+  const seedSeen = SEED_STANDS.filter(isStandSeen).length;
+  const evoAll = all.filter(s => s.evolved);
+  const evoSeen = evoAll.filter(isStandSeen).length;
+  const prog = $('dex-progress');
+  if (prog) prog.innerHTML = `<div class="dp-bar" role="progressbar" aria-label="도감 수집률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><span class="dp-txt">수집률 ${pct}% · 기본형 ${seedSeen}/${SEED_STANDS.length} · 진화형 ${evoSeen}/${evoAll.length}</span>`;
+  $('dex-count').textContent = `해금 ${seenCount}/${TOTAL_STANDS}`;
+  const t = S.dexType || 'all', r = S.dexRarity || 'all';
+  const list = standsByPart(S.dexPart).filter(s => (t === 'all' || s.type === t) && (r === 'all' || s.rarity === r));
+  const grid = $('dex-grid');
+  if (!list.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:22px 8px;color:#b9a8d8;font:700 13px var(--font-head)">조건에 맞는 스탠드가 없다.<br>필터를 바꿔 보라!</div>';
+    return;
+  }
+  grid.innerHTML = list.map(s => {
+    const owned = isStandSeen(s);
+    const rar = RARITIES[s.rarity], T = TYPES[s.type];
+    const stars = S.stars[s.id] || 0;
+    return `<button class="dcard ${owned ? 'owned' : 'locked'} ${s.evolved ? 'is-evo' : ''}" data-id="${s.id}" style="--rc:${owned ? rar.color : '#2c1c46'}">
+      <div class="d-art">
+        <span class="d-rar" style="background:${rar.color}">${s.rarity}</span>
+        <span class="d-type">${owned ? T.icon : '❔'}</span>
+        ${owned ? standPortraitHTML(s, '') : `<img class="is-crest" src="${getCrestURL(s)}" alt="???" draggable="false">`}
+        ${owned ? (stars ? `<span class="d-check">★${stars}</span>` : '') : `<span class="d-lock">🔒</span>`}
+        ${owned && s.evolved ? `<span class="d-evo-tag">✦ 진화</span>` : ''}
+        ${s.stageMax > 1 ? `<span class="d-stage">${s.stage}/${s.stageMax}</span>` : ''}
+      </div>
+      <div class="d-name">${owned ? esc(s.name) : '???'}</div>
+      ${s.stageMax > 1 ? `<div class="d-chain">${chainMiniHTML(s)}</div>` : ''}
+      <div class="d-part">${partShort(s.part)} · No.${pad2(s.no)}</div>
+    </button>`;
+  }).join('');
+  grid.querySelectorAll('.dcard').forEach(b => b.addEventListener('click', () => { SFX.tab(); openDexModal(STAND_BY_ID[b.dataset.id]); }));
+}
+function openDexModal(s) {
+  const owned = isStandSeen(s);
+  const rar = RARITIES[s.rarity], T = TYPES[s.type];
+  const stars = S.stars[s.id] || 0;
+  const stats = calcStats(s, 1, stars, 0, []);
+  const root = $('overlay-root');
+  root.innerHTML = `<div class="overlay" id="dex-modal">
+    <div class="dex-modal-card" style="--rc:${rar.color}">
+      <button class="dm-close" id="dm-close" aria-label="닫기">✕</button>
+      <div class="dm-top">
+        <div class="dm-art" style="--rc:${rar.color}">${owned ? standPortraitHTML(s, '') : `<img class="is-crest" src="${getCrestURL(s)}" style="filter:grayscale(1) brightness(.42)" alt="???">`}</div>
+        <div class="dm-info">
+          <div class="dm-no">No.${pad2(s.no)} · ${s.rarity} ${rar.ko} (${rar.en})</div>
+          <div class="dm-name">${owned ? esc(s.name) : '??? ???'}</div>
+          <div class="dm-badges">
+            <span class="rar-chip" style="background:${rar.color}">${s.rarity}</span>
+            <span class="type-chip" style="background:${T.grad}">${T.icon} ${T.ko}</span>
+            ${stars ? `<span class="star-chips">${'★'.repeat(stars)}</span>` : ''}
+            <span class="part-chip">${owned ? (s.evolved && S.seenForms.has(s.id) && !S.unlocked.has(s.id) ? '✦ 진화 해금' : '해금 완료') : '🔒 미해금'}</span>
+          </div>
+          <div class="dm-part">${partLabel(s.part)}</div>
+        </div>
+      </div>
+      ${dexMatchupHTML(s)}
+      ${dexChainHTML(s)}
+      ${owned ? `
+        <div class="dm-stats">
+          <div class="sd-stat"><small>HP</small><b>${stats.hp}</b></div>
+          <div class="sd-stat"><small>ATK</small><b>${stats.atk}</b></div>
+          <div class="sd-stat"><small>DEF</small><b>${stats.def}</b></div>
+          <div class="sd-stat"><small>SPD</small><b>${stats.spd}</b></div>
+        </div>
+        <div class="sd-passive"><b>✦ ${esc(s.passive.name)}</b><span>${esc(s.passive.desc)}</span></div>
+        <div class="sd-moves">${s.moves.map(m => {
+          const MT = TYPES[m.type];
+          return `<div class="sd-mv"><span class="type-chip" style="background:${MT.grad}">${MT.icon}</span><span class="mv-name2">${esc(m.name)}</span><span class="mv-desc2">${esc(m.desc)}</span><span class="mv-pow2">${m.power ? `위력 ${m.power}${m.hits > 1 ? '×' + m.hits : ''}` : '변화'}</span></div>`;
+        }).join('')}</div>
+      ` : `
+        <div class="sd-passive"><b>🔒 아직 해금되지 않은 스탠드</b><span>${s.evolved ? `진화형! 기본형 <b>${esc(STAND_BY_ID[s.chainRoot].name)}</b>을 얻어 런에서 진화시키면 도감에 자동 해금된다. (스타터 선택 불가)` : `💿 화이트스네이크 DISC 뽑기에서 이 스탠드를 뽑으면 스타터 선택과 도감에 영구 해금된다! (${rar.ko} ${rar.rate} · ${rar.frac})`}</span></div>
+        <div class="sd-stats">
+          <div class="sd-stat"><small>HP</small><b>?</b></div>
+          <div class="sd-stat"><small>ATK</small><b>?</b></div>
+          <div class="sd-stat"><small>DEF</small><b>?</b></div>
+          <div class="sd-stat"><small>SPD</small><b>?</b></div>
+        </div>
+        <div class="sd-moves"><div class="sd-mv"><span class="mv-desc2">해금하면 패시브와 기술 4개가 공개된다.</span></div></div>
+      `}
+    </div>
+  </div>`;
+  const close = () => { root.innerHTML = ''; };
+  $('dm-close').addEventListener('click', () => { SFX.tab(); close(); });
+  $('dex-modal').addEventListener('click', e => { if (e.target.id === 'dex-modal') close(); });
+}
+
+/* ---- 런 종료(패배) · 클리어(승리) 기록 요약 ---- */
+function v16RunStats(fallbackWave) {
+  const run = S.run || {};
+  const st = Object.assign({ kills: Math.max(0, (fallbackWave || 1) - 1), captures: 0, ticketsEarned: 0, startBest: null }, run.stats || {});
+  return { run, st };
+}
+function v16RsHTML(wave, st, newRecord) {
+  return `${newRecord ? `<div class="rs-record" id="rs-record">🏅 최고 기록 갱신! WAVE ${st.startBest} → ${S.bestWave}</div>` : ''}
+    <div class="rs-grid" id="rs-grid">
+      <div class="rs-cell"><small>도달 웨이브</small><b>WAVE ${wave}</b></div>
+      <div class="rs-cell"><small>격파 수</small><b>${st.kills}</b></div>
+      <div class="rs-cell"><small>영입(DISC)</small><b>${st.captures}</b></div>
+      <div class="rs-cell"><small>획득 DISC</small><b>💿 +${st.ticketsEarned}</b></div>
+    </div>`;
+}
+function showDefeatModal() {
+  const wave = S.wave;
+  const prevBest = Math.max(0, S.bestWave);
+  const { run, st } = v16RunStats(wave);
+  S.battleActive = false; S.battleOver = true; S.run = null; saveRun();
+  syncTimeStopHaze();   // v12: 패배 → 시간 정지 톤 제거
+  SFX.defeat();
+  const newRecord = st.startBest != null && prevBest > st.startBest;
+  const partyBits = (run.party || []).map(mm => { const s = STAND_BY_ID[mm.id]; return s ? `<span>${esc(s.name)} Lv.${mm.level}</span>` : ''; }).join('');
+  const root = $('overlay-root');
+  root.innerHTML = `<div class="overlay" id="defeat-overlay">
+    <div class="modal-box rs-box" style="border-color:#a53050">
+      <h3>💀 런 종료...</h3>
+      <p>WAVE ${wave}에서 쓰러졌다.<br>도달 웨이브: <b>WAVE ${wave}</b> · 최고 기록: <b>WAVE ${S.bestWave}</b></p>
+      ${v16RsHTML(wave, st, newRecord)}
+      <div class="rs-party">${partyBits || '<span>파티 없음</span>'}</div>
+      <p style="font-size:11.5px;color:#a993cd;margin-bottom:10px">💿 보유 DISC <b>${S.tickets}장</b> — 다음 런에서 보스 격파·클리어 보상으로 더 모을 수 있다!</p>
+      <div class="modal-actions">
+        <button class="main" id="def-retry">다시 도전하기</button>
+        <button id="def-title">타이틀로</button>
+      </div>
+    </div>
+  </div>`;
+  $('def-retry').addEventListener('click', () => { SFX.select(); root.innerHTML = ''; S.speed = 1; enterNewRunFlow(); });
+  $('def-title').addEventListener('click', () => { SFX.tab(); root.innerHTML = ''; S.speed = 1; go('title'); });
+}
+async function showVictoryModal() {
+  S.waitingChoice = true;
+  SFX.victory();
+  const root = $('overlay-root');
+  const lvSum = S.run.party.reduce((a, m) => a + m.level, 0);
+  grantClearTicket();
+  const { st } = v16RunStats(50);
+  const newRecord = st.startBest != null && S.bestWave > st.startBest;
+  root.innerHTML = `<div class="overlay" id="victory-overlay">
+    <div class="modal-box rs-box" style="border-color:#ffd23a;box-shadow:0 0 0 3px #07040d,0 18px 46px rgba(0,0,0,.75),0 0 50px rgba(255,200,60,.45)">
+      <div style="font-size:40px;line-height:1">🏆</div>
+      <h3 style="font-size:24px;color:#ffd23a">스탠드 타워 정복!</h3>
+      <div class="vic-clear-bonus" id="vic-clear-bonus">💿 클리어 보상: 화이트스네이크 DISC +1장! (보유 ${S.tickets}장)</div>
+      ${v16RsHTML(50, st, newRecord)}
+      <p>WAVE 50 최종 보스 격파!!<br>파티 Lv.합계 <b>${lvSum}</b> · 유물 <b>${S.run.relics.length}</b>개 · 💿 DISC <b>${S.tickets}</b>장<br>계속 올라가 ENDLESS 보스에 도전하거나 런을 마무리할 수 있다!</p>
+      <div class="modal-actions">
+        <button class="main" id="vic-endless">👑 계속 오르기 (ENDLESS)</button>
+        <button id="vic-end">런 종료 · 타이틀로</button>
+      </div>
+    </div>
+  </div>`;
+  $('vic-endless').addEventListener('click', async () => {
+    SFX.select(); root.innerHTML = ''; S.waitingChoice = false;
+    S.run.wave = 51; saveRun();
+    await beginWave(51);
+  });
+  $('vic-end').addEventListener('click', () => {
+    SFX.tab(); root.innerHTML = ''; S.waitingChoice = false;
+    S.run = null; S.battleActive = false; saveRun();
+    go('title');
+  });
+}
+
+/* ============================================================
    WIRING / INIT
    ============================================================ */
 function clearAllSave() {
@@ -9582,6 +10154,8 @@ function wireEvents() {
   $('tab-body').addEventListener('click', e => {
     const bk = e.target.closest('[data-back]');
     if (bk) { if (S.busy) return; S.tab = 'main'; SFX.tab(); updateBattleUI(); return; }
+    const sg = e.target.closest('[data-struggle]');
+    if (sg) { runPlayerAction({ kind: 'move', idx: 0, move: STRUGGLE_MOVE }); return; }
     const mv = e.target.closest('[data-move]');
     if (mv) { const idx = +mv.dataset.move; runPlayerAction({ kind: 'move', idx, move: activeStand().moves[idx] }); return; }
     const sw = e.target.closest('[data-switch]');
@@ -9612,6 +10186,7 @@ window.JJR = {
   STANDS, STAND_BY_ID, TYPES, RARITIES, BOSSES, EVOLUTIONS, EVOLUTION_LINES, SPECIAL_REWARDS, SPECIAL_DROP_RATE,
   TOTAL_STANDS, SEED_STANDS, gachaPool, minWaveFor, evoRequirementText, rewardSpecialEligibility, simulateSpecials,
   diaryEligible, diaryTargets, diaryDropRate, inHeavenBiome, rollRewardSpecials, DIARY_DROP_RATE, DIARY_HEAVEN_RATE,
+  ARROW_DROP_RATE, BABY_DROP_RATE, REWARD_POOL,
   bossForWave, isBossWave, arenaForWave, pickWildStand, rollGachaRarity, recruitRate, calcStats, memberStats, xpNeed,
   summary() {
     return {
@@ -9656,6 +10231,12 @@ window.JJR = {
   },
   resetAll() { clearAllSave(); renderTitle(); },
   typechart: { open: () => openTypeChart(), close: () => closeTypeChart(), isOpen: () => isTypeChartOpen(), render: () => tchartRender(), duel: () => tcDuelNow() },
+  v16: {
+    fx: () => BattleFx.count(), fxImpact: (side, o) => BattleFx.impact(side, o), fxStatus: (move, a, d) => BattleFx.statusPulse(move, a, d), fxClear: () => BattleFx.clear(),
+    biome: (k) => renderBiomeFx(k), biomeKey: () => _biomeFxKey, statusChips: (e) => statusChips(e),
+    rates: () => ({ arrow: ARROW_DROP_RATE, baby: BABY_DROP_RATE, diary: DIARY_DROP_RATE, diaryHeaven: DIARY_HEAVEN_RATE }),
+    struggle: () => STRUGGLE_MOVE, dexFilters: () => ({ type: S.dexType || 'all', rarity: S.dexRarity || 'all' }),
+  },
   account: { open: (t) => acctOpen(t), close: () => acctClose(), activeId: () => acctActiveId(), accounts: () => acctAccounts(), list: () => acctLoadIndex(), liveSnapshot: () => acctLiveSnapshot(), switchTo: (id) => acctSwitchTo(id), summaryOfSnap: (s) => acctSummaryOfSnap(s), login: (u, p) => acctLoginCore(u, p), register: (u, p, copyCurrent) => acctRegisterCore(u, p, copyCurrent), guest: () => acctGoGuest(), deleteAccount: (id) => acctDeleteAccount(id) },
   cloud: {
     client: SupaCloud, state: () => CLOUD, emailFor: (u) => SupaCloud.emailFor(u), normUser: (u) => SupaCloud.normUser(u),
