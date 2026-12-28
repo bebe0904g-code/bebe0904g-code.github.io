@@ -3186,7 +3186,7 @@ const STANDS = [
   {
     id: 'the_world', name: '더 월드', part: 3, type: 'TIME', rarity: 'SSR',
     hp: 120, atk: 136, def: 104, spd: 118,
-    sprite: 'assets/the_world.webp',
+    sprite: 'assets/the_world.webp', backSprite: 'assets/back_the_world.webp',
     colors: ['#2e2205', '#ffcf3a'], passive: PS.timeLord,
     moves: [
       Mv('무다무다 러시', 'POWER', 22, 15, { hits: 3, cry: 'ムダムダ!', desc: '3연타 폭풍 러시' }),
@@ -3782,7 +3782,7 @@ const EVOLUTION_LINES = [
   { ids: ['whitesnake', 'c_moon', 'made_in_heaven'],   badges: ['화이트스네이크', 'C-MOON', '메이드 인 헤븐'] },
   { ids: ['tusk_act1', 'tusk_act2', 'tusk_act3', 'tusk_act4'], badges: ['ACT1', 'ACT2', 'ACT3', 'ACT4'] },
 ];
-/* method: 'arrow' = 🏹 레퀴엠 화살 필수 / 'baby' = 👶 녹색 아기 필수 (화이트스네이크 보유 시에만 4% 등장)
+/* method: 'arrow' = 🏹 레퀴엠 화살 필수 (보상 1.8%) / 'baby' = 👶 녹색 아기 필수 (화이트스네이크 보유 시에만 1.5% 등장)
    나머지 라인은 Lv/WAVE 마일스톤 또는 레퀴엠 화살 파편으로 진화 */
 const EVOLUTIONS = {
   star_platinum:   { to: 'star_platinum_tw',        level: 16, wave: 20 },
@@ -3874,8 +3874,8 @@ function evoThemeKey(newStand) {
 }
 function evoRequirementText(id) {
   const r = EVOLUTIONS[id]; if (!r) return '';
-  if (r.method === 'arrow') return '🏹 레퀴엠 화살 (필수 · 보상 4%)';
-  if (r.method === 'baby') return '👶 녹색 아기 (필수 · 화이트스네이크 보유 시 4%)';
+  if (r.method === 'arrow') return '🏹 레퀴엠 화살 (필수 · 보상 1.8%)';
+  if (r.method === 'baby') return '👶 녹색 아기 (필수 · 화이트스네이크 보유 시 1.5%)';
   if (r.method === 'diary') return '📔 디오의 일기 (천국의 계단 바이옴 보상)';
   const lore = EVO_LORE[id];
   if (lore && lore.req) return `Lv.${r.level} 또는 WAVE ${r.wave} · ${lore.req}` + (r.diary ? ' · 📔 디오의 일기 즉시 진화' : '');
@@ -8052,7 +8052,7 @@ function rollRewardSpecials(forceKey) {
   if (elig.arrow && (forceKey === 'requiem_arrow' || Math.random() < ARROW_DROP_RATE)) out.push(SPECIAL_REWARDS.requiem_arrow);
   if (elig.baby && (forceKey === 'green_baby' || Math.random() < BABY_DROP_RATE)) out.push(SPECIAL_REWARDS.green_baby);
   if (elig.diary) {
-    // v10: 천국의 계단 첫 보상 확정(100%) 로직 제거 — 어느 바이옴이든 확률 룰만 적용 (천국의 계단 8% / 그 외 3%)
+    // v10: 천국의 계단 첫 보상 확정(100%) 로직 제거 — 어느 바이옴이든 확률 룰만 적용 (v16: 천국의 계단 3.5% / 그 외 1.0%)
     if (forceKey === 'dio_diary' || Math.random() < diaryDropRate()) out.push(SPECIAL_REWARDS.dio_diary);
   }
   return out;
